@@ -1,4 +1,5 @@
 import { useRef } from 'react';
+import { ChevronDown } from 'lucide-react';
 
 import { formatWorkDuration } from '../domain/duration';
 import { formatProgress } from '../domain/earningsText';
@@ -23,7 +24,9 @@ import { formatIncomePercentage } from '../domain/priceText';
 import type { AffordiSettings } from '../domain/storage';
 import { afterStorageSave, mergeChanges } from '../domain/storageSync';
 import { FixedCostDialog } from './FixedCostDialog';
-import { ItemRow, ListHeading, Money, useEditDialog } from './MonthlyCosts';
+import { ItemRow, ListHeading, Money, useEditDialog, type OverviewPeriod } from './MonthlyCosts';
+
+const MONTHS_PER_YEAR = 12;
 
 /** The last payment as a line, such as "Last payment: March 2049". */
 function lastPaymentNote(lastPayment: string | null, copy: Translator): string | null {
@@ -75,12 +78,19 @@ function progressNote(
 }
 
 /** What a row says under its name: its work time and share of pay, or that it ended. */
-function rowFigures(cost: FixedCost, settings: AffordiSettings, now: Date, copy: Translator) {
+function rowFigures(
+  cost: FixedCost,
+  settings: AffordiSettings,
+  now: Date,
+  copy: Translator,
+  period: OverviewPeriod,
+) {
   if (isScheduled(cost, now)) return { details: copy.t('fixedCosts.scheduled'), share: null };
   if (isPaidOff(cost, now)) return { details: copy.t('fixedCosts.ended'), share: null };
   const figures = monthlyCostFigures(monthlyEquivalent(cost), settings);
   if (figures === null) return { details: '', share: null };
-  const duration = formatWorkDuration(figures.workHours, settings, settings.language);
+  const multiplier = period === 'yearly' ? MONTHS_PER_YEAR : 1;
+  const duration = formatWorkDuration(figures.workHours * multiplier, settings, settings.language);
   return {
     details: duration === null ? '' : copy.ofWork(duration),
     share: formatIncomePercentage(figures.percentage, copy.locale),
@@ -94,12 +104,24 @@ interface FixedCostRowProps {
   hidden: boolean;
   now: Date;
   onEdit: (cost: FixedCost, opener: HTMLElement) => void;
+  period: OverviewPeriod;
   settings: AffordiSettings;
 }
 
-function FixedCostRow({ changed, copy, cost, hidden, now, onEdit, settings }: FixedCostRowProps) {
-  const { details, share } = rowFigures(cost, settings, now, copy);
+function FixedCostRow({
+  changed,
+  copy,
+  cost,
+  hidden,
+  now,
+  onEdit,
+  period,
+  settings,
+}: FixedCostRowProps) {
+  const ended = isPaidOff(cost, now);
+  const { details, share } = rowFigures(cost, settings, now, copy, period);
   const progress = paymentProgress(cost, now);
+  const multiplier = !ended && period === 'yearly' ? MONTHS_PER_YEAR : 1;
   const notes = [
     cadenceNote(cost, hidden, settings, copy),
     progressNote(progress, hidden, settings, copy) ??
@@ -112,13 +134,18 @@ function FixedCostRow({ changed, copy, cost, hidden, now, onEdit, settings }: Fi
   return (
     <ItemRow
       amount={
-        <Money copy={copy} hidden={hidden} settings={settings} value={monthlyEquivalent(cost)} />
+        <Money
+          copy={copy}
+          hidden={hidden}
+          settings={settings}
+          value={monthlyEquivalent(cost) * multiplier}
+        />
       }
       changed={changed}
       copy={copy}
       details={details}
       editLabel={copy.t('fixedCosts.edit', { name: cost.name })}
-      muted={isPaidOff(cost, now)}
+      muted={ended}
       name={cost.name}
       meter={paidShare(progress)}
       notes={notes}
@@ -171,6 +198,7 @@ interface FixedCostsSectionProps {
   hidden: boolean;
   now: Date;
   onFixedCostsChange: (fixedCosts: FixedCost[]) => void | Promise<void>;
+  period?: OverviewPeriod;
   settings: AffordiSettings;
 }
 
@@ -181,11 +209,17 @@ export function FixedCostsSection({
   hidden,
   now,
   onFixedCostsChange,
+  period = 'monthly',
   settings,
 }: FixedCostsSectionProps) {
   const addButtonRef = useRef<HTMLButtonElement>(null);
   const dialog = useEditDialog<FixedCost>(addButtonRef);
   const loans = summarizeLoans(fixedCosts, now);
+  const sorted = sortFixedCosts(fixedCosts, now);
+  const activeCosts = sorted.filter((cost) => !isPaidOff(cost, now));
+  const endedCosts = sorted.filter((cost) => isPaidOff(cost, now));
+  const openEndedByDefault =
+    activeCosts.length === 0 || endedCosts.some((cost) => cost.id === dialog.changedId);
 
   function save(cost: FixedCost) {
     const latest = fixedCosts.find((saved) => saved.id === cost.id);
@@ -228,13 +262,13 @@ export function FixedCostsSection({
       {loans !== null && (
         <LoansCard copy={copy} hidden={hidden} loans={loans} settings={settings} />
       )}
-      {fixedCosts.length > 0 && (
+      {activeCosts.length > 0 && (
         <ul
           aria-labelledby="fixed-cost-list-title"
           className="item-list"
           onAnimationEnd={dialog.onAnimationEnd}
         >
-          {sortFixedCosts(fixedCosts, now).map((cost) => (
+          {activeCosts.map((cost) => (
             <FixedCostRow
               changed={cost.id === dialog.changedId}
               copy={copy}
@@ -243,10 +277,39 @@ export function FixedCostsSection({
               key={cost.id}
               now={now}
               onEdit={dialog.open}
+              period={period}
               settings={settings}
             />
           ))}
         </ul>
+      )}
+      {endedCosts.length > 0 && (
+        <details className="ended-costs-disclosure" open={openEndedByDefault || undefined}>
+          <summary>
+            <span>{copy.t('fixedCosts.endedGroup', { count: endedCosts.length })}</span>
+            <ChevronDown
+              aria-hidden="true"
+              className="disclosure-chevron"
+              size={18}
+              strokeWidth={2}
+            />
+          </summary>
+          <ul className="item-list" onAnimationEnd={dialog.onAnimationEnd}>
+            {endedCosts.map((cost) => (
+              <FixedCostRow
+                changed={cost.id === dialog.changedId}
+                copy={copy}
+                cost={cost}
+                hidden={hidden}
+                key={cost.id}
+                now={now}
+                onEdit={dialog.open}
+                period={period}
+                settings={settings}
+              />
+            ))}
+          </ul>
+        </details>
       )}
 
       {dialog.editing !== undefined && (

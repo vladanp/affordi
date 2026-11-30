@@ -13,6 +13,7 @@ import { DataDialog } from './components/DataDialog';
 import { Brand } from './components/Brand';
 import { Calculator } from './components/Calculator';
 import { Earnings } from './components/Earnings';
+import { HideAmountsButton } from './components/HiddenAmount';
 import { IncomeForm } from './components/IncomeForm';
 import { Monthly } from './components/Monthly';
 import { PageNav } from './components/PageNav';
@@ -86,16 +87,23 @@ function PageShell({
       <header className="topbar">
         <Brand />
         <PageNav copy={copy} page={page} />
-        <button
-          aria-label={copy.t('calculator.settings')}
-          className="pill-button round-button settings-button"
-          onClick={onOpenSettings}
-          ref={settingsButtonRef}
-          title={copy.t('calculator.settings')}
-          type="button"
-        >
-          <Settings2 aria-hidden="true" size={18} strokeWidth={2} />
-        </button>
+        <div className="topbar-actions">
+          <HideAmountsButton
+            copy={copy}
+            hidden={settings.hideAmounts}
+            onChange={onHideAmountsChange}
+          />
+          <button
+            aria-label={copy.t('calculator.settings')}
+            className="pill-button round-button settings-button"
+            onClick={onOpenSettings}
+            ref={settingsButtonRef}
+            title={copy.t('calculator.settings')}
+            type="button"
+          >
+            <Settings2 aria-hidden="true" size={18} strokeWidth={2} />
+          </button>
+        </div>
       </header>
       <Activity mode={page === 'cost' ? 'visible' : 'hidden'}>
         <Calculator
@@ -106,12 +114,7 @@ function PageShell({
         />
       </Activity>
       <Activity mode={page === 'earnings' ? 'visible' : 'hidden'}>
-        <Earnings
-          bills={bills}
-          fixedCosts={fixedCosts}
-          onHideAmountsChange={onHideAmountsChange}
-          settings={settings}
-        />
+        <Earnings bills={bills} fixedCosts={fixedCosts} settings={settings} />
       </Activity>
       <Activity mode={page === 'monthly' ? 'visible' : 'hidden'}>
         <Monthly
@@ -119,7 +122,6 @@ function PageShell({
           fixedCosts={fixedCosts}
           onBillsChange={onBillsChange}
           onFixedCostsChange={onFixedCostsChange}
-          onHideAmountsChange={onHideAmountsChange}
           settings={settings}
         />
       </Activity>

@@ -319,6 +319,40 @@ export function monthWorkProgress(schedule: WorkSchedule, now: Date): MonthWorkP
 }
 
 /**
+ * The moment in the current calendar month when cumulative paid work reaches `targetFraction`
+ * (between 0 and 1) of the month's scheduled work, or null if not reachable within the month.
+ */
+export function monthWorkTargetDate(
+  schedule: WorkSchedule,
+  targetFraction: number,
+  now: Date,
+): Date | null {
+  if (!Number.isFinite(targetFraction) || targetFraction <= 0 || targetFraction > 1) return null;
+  const { scheduledMs } = monthWorkProgress(schedule, now);
+  if (scheduledMs <= 0) return null;
+
+  const first = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+  const last = new Date(now.getFullYear(), now.getMonth() + 1, 1).getTime();
+  const days = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+  let remaining = scheduledMs * targetFraction;
+
+  for (let date = 0; date <= days; date += 1) {
+    const shift = shiftOn(schedule, new Date(now.getFullYear(), now.getMonth(), date));
+    if (shift === null) continue;
+    const paid = paidWithin(shift, first, last);
+    if (paid <= 0) continue;
+    if (paid >= remaining - 1) {
+      const start = Math.max(shift.start.getTime(), first);
+      const end = Math.min(shift.end.getTime(), last);
+      const reached = Math.min(end, start + remaining / shift.paidFraction);
+      return new Date(reached);
+    }
+    remaining -= paid;
+  }
+  return null;
+}
+
+/**
  * When `workMs` of work, counted from `now` through the schedule, will be done.
  * Every whole week holds the same work, so all but the last are skipped at once.
  * Returns null for no work or for work too far ahead to name a date for.

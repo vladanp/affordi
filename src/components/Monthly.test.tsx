@@ -4,7 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 
 import type { Bill } from '../domain/bills';
 import type { FixedCost } from '../domain/fixedCosts';
+import { createTranslator } from '../domain/i18n';
 import type { AffordiSettings } from '../domain/storage';
+import { HideAmountsButton } from './HiddenAmount';
 import { Monthly } from './Monthly';
 
 const settings: AffordiSettings = {
@@ -80,15 +82,22 @@ function MonthlyPage({
   const [bills, setBills] = useState(initialBills);
   const [costs, setCosts] = useState(initialCosts);
   const [current, setCurrent] = useState(initialSettings);
+  const copy = createTranslator(current.language);
   return (
-    <Monthly
-      bills={bills}
-      fixedCosts={costs}
-      onBillsChange={setBills}
-      onFixedCostsChange={setCosts}
-      onHideAmountsChange={(hideAmounts) => setCurrent({ ...current, hideAmounts })}
-      settings={current}
-    />
+    <>
+      <HideAmountsButton
+        copy={copy}
+        hidden={current.hideAmounts}
+        onChange={(hideAmounts) => setCurrent({ ...current, hideAmounts })}
+      />
+      <Monthly
+        bills={bills}
+        fixedCosts={costs}
+        onBillsChange={setBills}
+        onFixedCostsChange={setCosts}
+        settings={current}
+      />
+    </>
   );
 }
 
@@ -104,7 +113,7 @@ function payment(which: 'First payment' | 'Last payment') {
 }
 
 function fixedCostRows() {
-  return within(screen.getByRole('list', { name: 'Fixed costs' })).getAllByRole('listitem');
+  return [...document.querySelectorAll<HTMLLIElement>('.fixed-costs .item')];
 }
 
 function rows() {
@@ -488,7 +497,7 @@ describe('Monthly bills', () => {
     fireEvent.change(amount('Water'), { target: { value: '29.5' } });
     fireEvent.blur(amount('Water'));
     expect(amount('Water')).toHaveValue('29.50');
-    expect(monthTotal()).toBe('Total €29.50');
+    expect(monthTotal()).toBe('Total 1 of 2 €29.50');
   });
 
   it('colors the chart by bill, names them in a key, and gives every amount in a table', () => {
@@ -584,7 +593,7 @@ describe('Monthly bills', () => {
     expect(monthTitle()).toBe('August 2026');
     fireEvent.change(amount('Water'), { target: { value: '28' } });
     fireEvent.blur(amount('Water'));
-    expect(monthTotal()).toBe('Total €28.00');
+    expect(monthTotal()).toBe('Total 1 of 2 €28.00');
 
     fireEvent.change(amount('Water'), { target: { value: '' } });
     fireEvent.blur(amount('Water'));
@@ -729,5 +738,42 @@ describe('Monthly bills', () => {
     expect(sections).toHaveAttribute('data-section', 'fixed-costs');
     fireEvent.click(screen.getByRole('radio', { name: 'Bills (2)' }));
     expect(sections).toHaveAttribute('data-section', 'bills');
+  });
+
+  it('switches the overview and fixed cost rows between monthly and yearly totals', () => {
+    render(
+      <MonthlyPage
+        initialBills={[electricity, water]}
+        initialCosts={[{ ...insurance, amount: 1_000 }, carLoan]}
+      />,
+    );
+    expect(screen.getByText('Ended (1)')).toBeInTheDocument();
+    const overview = document.querySelector<HTMLElement>('.monthly-total')!;
+    expect(within(overview).getByText('€1,111.25')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Yearly' }));
+    expect(within(overview).getByText('Each year')).toBeInTheDocument();
+    expect(within(overview).getByText('€13,335.00')).toBeInTheDocument();
+    const left = document.querySelector<HTMLElement>('.monthly-left')!;
+    expect(within(left).getByText('Left each year')).toBeInTheDocument();
+    expect(within(left).getByText('€22,665.00')).toBeInTheDocument();
+    expect(rows()[0]).toContain('€12,000.00');
+  });
+
+  it('offers a one-tap repeat button for an empty bill based on its previous month', () => {
+    const partialWater: Bill = {
+      id: 'w',
+      name: 'Water',
+      entries: [{ month: '2026-09', amount: 30 }],
+    };
+    render(<MonthlyPage initialBills={[electricity, partialWater]} />);
+    expect(monthTotal()).toBe('Total 1 of 2 €91.00');
+    expect(amount('Water')).toHaveAttribute('placeholder', '30.00');
+
+    const repeat = screen.getByRole('button', { name: 'Use €30.00 for Water' });
+    fireEvent.click(repeat);
+    expect(amount('Water')).toHaveValue('30.00');
+    expect(monthTotal()).toBe('Total €121.00');
+    expect(screen.queryByRole('button', { name: /Use €30\.00/ })).not.toBeInTheDocument();
   });
 });

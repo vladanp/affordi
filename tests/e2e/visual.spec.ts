@@ -167,7 +167,7 @@ test.describe('UI screenshot audit', () => {
     await page.reload();
 
     await expect(page.getByRole('heading', { name: 'What do you pay each month?' })).toBeVisible();
-    await expect(page.locator('.bill-month-total')).toHaveText('Total €136.00');
+    await expect(page.locator('.bill-month-total')).toHaveText('Total 2 of 3 €136.00');
     await attachScreenshot(page, testInfo, 'phone-monthly', true);
   });
 

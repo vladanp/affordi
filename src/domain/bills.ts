@@ -113,6 +113,15 @@ export function billAmount(bill: Bill, month: string): number | null {
   return bill.entries.find((entry) => entry.month === month)?.amount ?? null;
 }
 
+/** The most recent saved amount strictly before `month`, used for one-tap bill entry. */
+export function previousBillAmount(bill: Bill, month: string): number | null {
+  for (let index = bill.entries.length - 1; index >= 0; index -= 1) {
+    const entry = bill.entries[index]!;
+    if (entry.month < month) return entry.amount;
+  }
+  return null;
+}
+
 /** The months of the recent window as YYYY-MM, oldest first. */
 function recentMonthValues(now: Date): string[] {
   return recentMonths(now, RECENT_MONTHS).map(monthValue);

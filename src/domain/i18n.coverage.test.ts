@@ -30,6 +30,8 @@ describe('translation catalog completeness', () => {
       bills: '€5',
       names: 'Electricity and Water',
       hours: 40,
+      rate: '€17.31',
+      entered: 2,
     } as const;
 
     for (const locale of supportedLocales) {

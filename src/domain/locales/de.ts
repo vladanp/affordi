@@ -225,6 +225,23 @@ const german: Catalog = {
   'calculator.savedAsFixedCost': 'Unter Monatlich gespeichert',
   'earnings.viewMonthly': 'Monatliche Kosten ansehen',
   'monthly.allocation': 'Aufteilung des Monatseinkommens',
+  'calculator.swapToTime': 'Stunden in Geld',
+  'calculator.swapToPrice': 'Preis in Zeit',
+  'calculator.timeTitle': 'Was ist Ihre Zeit wert?',
+  'calculator.hoursUnit': 'Std.',
+  'calculator.hoursDescription': 'Arbeitsstunden.',
+  'calculator.hoursError': 'Geben Sie 0 oder mehr Stunden ein.',
+  'calculator.clearHours': 'Stunden löschen',
+  'calculator.hourlyRate': '{{rate}} / Std.',
+  'earnings.coveredBy': 'Gedeckt bis {{date}}',
+  'earnings.coveredOn': 'Gedeckt am {{date}}',
+  'monthly.totalYearly': 'Pro Jahr',
+  'monthly.leftYearly': 'Übrig pro Jahr',
+  'monthly.shortYearly': 'Fehlt pro Jahr',
+  'monthly.periodToggle': 'Übersichtszeitraum',
+  'bills.repeatPrevious': '{{amount}} für {{name}} übernehmen',
+  'bills.enteredCount': '{{entered}} von {{total}}',
+  'fixedCosts.endedGroup': 'Beendet ({{count}})',
 };
 
 export default german;

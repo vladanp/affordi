@@ -1,6 +1,8 @@
 import {
   calculateIncomePercentage,
+  calculateMoneyForHours,
   calculateWorkHours,
+  incomeComparisonPeriod,
   paymentsPerYear,
   priceComparison,
   type PriceRepeat,
@@ -8,6 +10,7 @@ import {
 } from './calculations';
 import { formatPrimaryDuration, formatSecondaryDuration, formatTotalDuration } from './duration';
 import { createTranslator, type Translator } from './i18n';
+import { formatCurrency } from './locale';
 import { describeEarnedBy, describePrice, formatIncomePercentage } from './priceText';
 import { workDoneAt } from './schedule';
 import type { AffordiSettings } from './storage';
@@ -34,6 +37,15 @@ export interface PriceResult {
    * the clock, so it stays out of the spoken announcement.
    */
   earnedBy: string | null;
+  share: string;
+  shareMultiple: string | null;
+  shareSegments: ShareSegment[];
+}
+
+export interface TimeResult {
+  amount: number;
+  formattedAmount: string;
+  secondary: string | null;
   share: string;
   shareMultiple: string | null;
   shareSegments: ShareSegment[];
@@ -116,6 +128,32 @@ export function describeResult(
     share: copy.t(disposable ? 'calculator.disposableContext' : 'calculator.payContext', {
       percentage: formatIncomePercentage(percentage, settings.language),
       period: copy.payPeriod(comparison.period),
+    }),
+    shareMultiple: formatPayMultiple(percentage, settings.language),
+    shareSegments: shareSegments(percentage),
+  };
+}
+
+/** Builds result copy for reverse mode (hours of work -> net money earned). */
+export function describeTimeResult(
+  hours: number | null,
+  settings: AffordiSettings,
+  disposable = false,
+): TimeResult | null {
+  if (hours === null) return null;
+  const amount = calculateMoneyForHours(hours, settings);
+  const period = incomeComparisonPeriod(settings.payFrequency);
+  const percentage = amount === null ? null : calculateIncomePercentage(amount, settings, period);
+  if (amount === null || percentage === null) return null;
+
+  const copy = createTranslator(settings.language);
+  return {
+    amount,
+    formattedAmount: formatCurrency(amount, settings.currency, copy.locale),
+    secondary: formatSecondaryDuration(hours, settings, settings.language),
+    share: copy.t(disposable ? 'calculator.disposableContext' : 'calculator.payContext', {
+      percentage: formatIncomePercentage(percentage, settings.language),
+      period: copy.payPeriod(period),
     }),
     shareMultiple: formatPayMultiple(percentage, settings.language),
     shareSegments: shareSegments(percentage),
