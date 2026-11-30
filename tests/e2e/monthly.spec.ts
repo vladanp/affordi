@@ -317,4 +317,85 @@ test.describe('Affordi monthly page', () => {
       await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
     ).toBe(true);
   });
+
+  test('scrolls the bills per month table horizontally and keeps scroll steady when switching mobile sections', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await completeSetup(page);
+    await openMonthly(page);
+
+    await addBill(page, 'Electricity', '120');
+    await addBill(page, 'Internet', '65');
+    await addBill(page, 'Water & Sewer', '48');
+    await addBill(page, 'Gas Heating', '95');
+    await addBill(page, 'Mobile Plan', '55');
+
+    await page.locator('.bills-chart-disclosure > summary').click();
+    await page.locator('.chart-data > summary').click();
+    const chartMetrics = await page.evaluate(() => {
+      const card = document.querySelector('.bills-chart-card')!;
+      const chart = document.querySelector('.bills-chart')!;
+      const scroll = document.querySelector('.chart-table-scroll')!;
+      scroll.scrollLeft = 120;
+      return {
+        pageFits: document.documentElement.scrollWidth <= window.innerWidth,
+        chartFitsCard: chart.getBoundingClientRect().width <= card.getBoundingClientRect().width,
+        tableOverflowsContainer: scroll.scrollWidth > scroll.clientWidth,
+        scrolled: scroll.scrollLeft > 0,
+      };
+    });
+    expect(chartMetrics).toEqual({
+      pageFits: true,
+      chartFitsCard: true,
+      tableOverflowsContainer: true,
+      scrolled: true,
+    });
+
+    await page.locator('.bills-chart-disclosure > summary').click();
+    await page.evaluate(() => window.scrollTo(0, 420));
+    const switcher = page.locator('.monthly-switcher');
+    const beforeShort = await page.evaluate(() => ({
+      scrollY: window.scrollY,
+      top: Math.round(document.querySelector('.monthly-switcher')!.getBoundingClientRect().top),
+    }));
+    expect(beforeShort.scrollY).toBeGreaterThanOrEqual(300);
+
+    // Switching to an empty Fixed costs tab keeps the switcher anchored instead of jumping to top.
+    await switcher.locator('label').nth(1).click();
+    const afterShort = await page.evaluate(() => ({
+      scrollY: window.scrollY,
+      top: Math.round(document.querySelector('.monthly-switcher')!.getBoundingClientRect().top),
+    }));
+    expect(Math.abs(afterShort.scrollY - beforeShort.scrollY)).toBeLessThanOrEqual(2);
+    expect(Math.abs(afterShort.top - beforeShort.top)).toBeLessThanOrEqual(2);
+
+    // Scrolling back to the top releases the temporary height floor.
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () => document.querySelector<HTMLElement>('.monthly-sections')!.style.minBlockSize,
+        ),
+      )
+      .toBe('');
+
+    // Switching between two tall sections also stays anchored on WebKit and Chromium.
+    await addFixedCost(page, 'Fixed 1', '100');
+    await addFixedCost(page, 'Fixed 2', '200');
+    await addFixedCost(page, 'Fixed 3', '300');
+    await addFixedCost(page, 'Fixed 4', '400');
+    await addFixedCost(page, 'Fixed 5', '500');
+    await addFixedCost(page, 'Fixed 6', '600');
+    await page.evaluate(() => window.scrollTo(0, 420));
+    const beforeTall = await page.evaluate(() => window.scrollY);
+    await switcher.locator('label').nth(0).click();
+    expect(Math.abs((await page.evaluate(() => window.scrollY)) - beforeTall)).toBeLessThanOrEqual(
+      2,
+    );
+    await switcher.locator('label').nth(1).click();
+    expect(Math.abs((await page.evaluate(() => window.scrollY)) - beforeTall)).toBeLessThanOrEqual(
+      2,
+    );
+  });
 });

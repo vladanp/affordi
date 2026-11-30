@@ -44,6 +44,7 @@ details[open] > summary .disclosure-chevron {
 
 .bills-chart-card {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.5rem;
   border-top: 1px solid var(--color-line);
   padding: 1rem 1.2rem 1.2rem;
@@ -485,6 +486,7 @@ details[open] > summary .disclosure-chevron {
 }
 
 .chart-data {
+  min-width: 0;
   margin-top: 0.5rem;
   border-top: 1px solid var(--color-line);
   padding-top: 0.25rem;
@@ -509,7 +511,11 @@ details[open] > summary .disclosure-chevron {
 }
 
 .chart-table-scroll {
+  max-inline-size: 100%;
   overflow-x: auto;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-x pan-y;
 }
 
 .chart-data table {
@@ -524,4 +530,14 @@ details[open] > summary .disclosure-chevron {
   text-align: end;
   border-bottom: 1px solid var(--color-line);
   white-space: nowrap;
+}
+
+.chart-data th:first-child {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 1;
+  border-inline-end: 1px solid var(--color-line);
+  background: var(--color-surface);
+  padding-inline: 0 0.75rem;
+  text-align: start;
 }

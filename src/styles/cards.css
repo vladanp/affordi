@@ -261,6 +261,10 @@
 }
 
 @media (max-width: 59.999rem) {
+  .monthly-sections {
+    overflow-anchor: none;
+  }
+
   .monthly-sections[data-section='bills'] .fixed-costs,
   .monthly-sections[data-section='fixed-costs'] .bills {
     display: none;
