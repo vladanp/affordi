@@ -59,11 +59,13 @@ test('merges simultaneous additions from two open tabs and propagates reset', as
   );
   await expect
     .poll(() =>
-      page.evaluate(() =>
-        JSON.parse(localStorage.getItem('affordi.fixedCosts.v1')!)
+      page.evaluate(() => {
+        const raw = localStorage.getItem('affordi.fixedCosts.v1');
+        if (raw === null) return [];
+        return JSON.parse(raw)
           .fixedCosts.map((c: { name: string }) => c.name)
-          .toSorted(),
-      ),
+          .toSorted();
+      }),
     )
     .toEqual(['Phone', 'Rent']);
   await expect(second.getByRole('button', { name: 'Edit Rent', exact: true })).toBeVisible();
