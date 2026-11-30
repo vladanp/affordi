@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import { averageMonthlyBills, billHistoryMonths, isBill, mergeBill, type Bill } from './bills';
 import { monthlyFixedCosts } from './fixedCosts';
 import { translateDecimalInput } from './input';

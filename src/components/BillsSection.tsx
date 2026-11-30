@@ -6,7 +6,7 @@ import {
   type KeyboardEvent,
 } from 'react';
 import { flushSync } from 'react-dom';
-import { ChevronDown, ChevronLeft, ChevronRight, Pencil } from 'lucide-react';
+import { BarChart3, ChevronDown, ChevronLeft, ChevronRight, Pencil } from 'lucide-react';
 
 import {
   billAmount,
@@ -40,6 +40,11 @@ import { ListHeading, Money, useEditDialog } from './MonthlyCosts';
 
 const MONTH_TITLE_ID = 'bill-month-title';
 
+interface AverageComparison {
+  text: string;
+  trend: 'above' | 'below' | null;
+}
+
 /** A bill's average, and how the month's amount compares with it. */
 function averageNote(
   stats: BillStats,
@@ -47,8 +52,8 @@ function averageNote(
   hidden: boolean,
   settings: AffordiSettings,
   copy: Translator,
-): string {
-  if (stats.average === null) return copy.t('bills.noRecent');
+): AverageComparison {
+  if (stats.average === null) return { text: copy.t('bills.noRecent'), trend: null };
   const parts = hidden
     ? []
     : [
@@ -57,8 +62,10 @@ function averageNote(
         }),
       ];
   const change = amount === null || stats.average <= 0 ? 0 : amount / stats.average - 1;
+  let trend: 'above' | 'below' | null = null;
   // A difference that rounds to a whole 0% is no difference worth naming.
   if (Math.round(Math.abs(change) * 100) > 0) {
+    trend = change > 0 ? 'above' : 'below';
     const percentage = formatIncomePercentage(Math.abs(change) * 100, copy.locale);
     parts.push(
       copy.t(change > 0 ? 'bills.above' : 'bills.below', {
@@ -66,7 +73,7 @@ function averageNote(
       }),
     );
   }
-  return parts.join(' · ');
+  return { text: parts.join(' · '), trend };
 }
 
 /** Enter moves on to the next bill's amount, or leaves the last one. */
@@ -156,7 +163,7 @@ function BillAmountRow({
   const saved = billAmount(bill, month);
   const id = `bill-amount-${bill.id}`;
   const note = averageNote(billStats(bill, now), saved, hidden, settings, copy);
-  const describedBy = [note === '' ? '' : `${id}-note`, error ? `${id}-error` : '']
+  const describedBy = [note.text === '' ? '' : `${id}-note`, error ? `${id}-error` : '']
     .filter((part) => part !== '')
     .join(' ');
 
@@ -172,7 +179,7 @@ function BillAmountRow({
         onClick={(event) => onEdit(bill, event.currentTarget)}
         type="button"
       >
-        <Pencil aria-hidden="true" size={16} strokeWidth={2} />
+        <Pencil aria-hidden="true" size={15} strokeWidth={2} />
       </button>
       <span className="input-with-prefix bill-row-input">
         <span aria-hidden="true" className="input-prefix">
@@ -196,8 +203,13 @@ function BillAmountRow({
           value={draft}
         />
       </span>
-      <span className="bill-row-note" id={`${id}-note`} aria-hidden={note === ''}>
-        {note || '\u00a0'}
+      <span
+        className="bill-row-note"
+        data-trend={note.trend ?? undefined}
+        id={`${id}-note`}
+        aria-hidden={note.text === ''}
+      >
+        {note.text || '\u00a0'}
       </span>
       <FieldError error={error ? copy.t('validation.billAmount') : undefined} id={`${id}-error`} />
     </li>
@@ -465,7 +477,18 @@ export function BillsSection({
             totals={history}
           />
           <details className="bills-chart-disclosure">
-            <summary>{copy.t('bills.chartTitle')}</summary>
+            <summary>
+              <span className="disclosure-title">
+                <BarChart3 aria-hidden="true" size={18} strokeWidth={2} />
+                {copy.t('bills.chartTitle')}
+              </span>
+              <ChevronDown
+                aria-hidden="true"
+                className="disclosure-chevron"
+                size={18}
+                strokeWidth={2}
+              />
+            </summary>
             <BillsChart
               bills={bills}
               copy={copy}

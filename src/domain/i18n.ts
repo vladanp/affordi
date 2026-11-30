@@ -214,6 +214,21 @@ export const translationKeys = [
   'theme.system',
   'theme.light',
   'theme.dark',
+  'setup.stepIncome',
+  'setup.stepSchedule',
+  'setup.continue',
+  'setup.back',
+  'setup.presetStandard',
+  'setup.presetEarly',
+  'setup.presetFourDay',
+  'setup.weeklyHours',
+  'settings.sectionIncome',
+  'settings.sectionSchedule',
+  'settings.sectionPreferences',
+  'calculator.saveAsFixedCost',
+  'calculator.savedAsFixedCost',
+  'earnings.viewMonthly',
+  'monthly.allocation',
 ] as const;
 
 export type TranslationKey = (typeof translationKeys)[number];
@@ -421,6 +436,21 @@ const english: Catalog = {
   'theme.system': 'System',
   'theme.light': 'Light',
   'theme.dark': 'Dark',
+  'setup.stepIncome': 'Income',
+  'setup.stepSchedule': 'Schedule',
+  'setup.continue': 'Continue',
+  'setup.back': 'Back',
+  'setup.presetStandard': 'Mon–Fri · 9–5',
+  'setup.presetEarly': 'Mon–Fri · 8–4',
+  'setup.presetFourDay': '4 days · 10h',
+  'setup.weeklyHours': '{{hours}}h / week',
+  'settings.sectionIncome': 'Income',
+  'settings.sectionSchedule': 'Work schedule',
+  'settings.sectionPreferences': 'Preferences',
+  'calculator.saveAsFixedCost': 'Save as fixed cost',
+  'calculator.savedAsFixedCost': 'Saved to Monthly',
+  'earnings.viewMonthly': 'View monthly costs',
+  'monthly.allocation': 'Monthly income breakdown',
 };
 
 /** The languages loaded so far. English is always there and stands in for the others. */

@@ -208,6 +208,21 @@ const italian: Catalog = {
   'theme.system': 'Sistema',
   'theme.light': 'Chiaro',
   'theme.dark': 'Scuro',
+  'setup.stepIncome': 'Reddito',
+  'setup.stepSchedule': 'Orario',
+  'setup.continue': 'Continua',
+  'setup.back': 'Indietro',
+  'setup.presetStandard': 'Lun–Ven · 9–17',
+  'setup.presetEarly': 'Lun–Ven · 8–16',
+  'setup.presetFourDay': '4 giorni · 10 h',
+  'setup.weeklyHours': '{{hours}} h / sett.',
+  'settings.sectionIncome': 'Reddito',
+  'settings.sectionSchedule': 'Orario di lavoro',
+  'settings.sectionPreferences': 'Preferenze',
+  'calculator.saveAsFixedCost': 'Salva come spesa fissa',
+  'calculator.savedAsFixedCost': 'Salvato in Mensile',
+  'earnings.viewMonthly': 'Vedi spese mensili',
+  'monthly.allocation': 'Ripartizione del reddito mensile',
 };
 
 export default italian;

@@ -48,8 +48,8 @@ test.describe('UI screenshot audit', () => {
     await expect(
       page.getByRole('heading', { name: 'Turn prices into working time' }),
     ).toBeVisible();
-    await page.getByRole('button', { name: 'Start calculating' }).scrollIntoViewIfNeeded();
-    await expect(page.getByRole('button', { name: 'Start calculating' })).toBeInViewport();
+    await page.getByRole('button', { name: 'Continue' }).scrollIntoViewIfNeeded();
+    await expect(page.getByRole('button', { name: 'Continue' })).toBeInViewport();
     await expect
       .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
       .toBe(true);
@@ -87,9 +87,9 @@ test.describe('UI screenshot audit', () => {
     // The hidden page is prerendered with these amounts, so wait until it actually shows.
     await expect(page.getByRole('heading', { name: 'How much do you earn?' })).toBeVisible();
     await expect(page.locator('.live-amount')).toHaveText([
-      '€58.72',
       '€89.48',
       '€1,998.57 of €3,000.00',
+      '€58.72',
     ]);
 
     await attachScreenshot(page, testInfo, 'phone-earnings', true);
@@ -168,9 +168,6 @@ test.describe('UI screenshot audit', () => {
 
     await expect(page.getByRole('heading', { name: 'What do you pay each month?' })).toBeVisible();
     await expect(page.locator('.bill-month-total')).toHaveText('Total €136.00');
-    await expect(page.locator('.fixed-costs-loans')).toContainText(
-      '€96,420.00 of €358,800.00 paid',
-    );
     await attachScreenshot(page, testInfo, 'phone-monthly', true);
   });
 

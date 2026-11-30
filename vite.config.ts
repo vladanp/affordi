@@ -4,7 +4,7 @@ import { basename, resolve } from 'node:path';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 import type { Plugin } from 'vite';
-import { defineConfig } from 'vitest/config';
+import { defineConfig } from 'vite-plus';
 
 const scriptHashPlaceholder = '__ENTRY_SCRIPT_HASH__';
 const styleHashPlaceholder = '__ENTRY_STYLE_HASH__';
@@ -82,6 +82,53 @@ function inlineEntryAssets(): Plugin {
 export default defineConfig({
   // Affordi has a single page, so unknown paths return a real 404 instead of the app shell.
   appType: 'mpa',
+  fmt: {
+    printWidth: 100,
+    singleQuote: true,
+    ignorePatterns: ['dist/**', 'coverage/**', 'playwright-report/**', 'test-results/**'],
+  },
+  lint: {
+    plugins: ['react'],
+    categories: {
+      correctness: 'error',
+      perf: 'warn',
+      suspicious: 'warn',
+    },
+    rules: {
+      'react/react-in-jsx-scope': 'off',
+    },
+    options: {
+      typeAware: true,
+      typeCheck: true,
+    },
+    ignorePatterns: ['dist/**', 'coverage/**', 'playwright-report/**', 'test-results/**'],
+  },
+  run: {
+    cache: {
+      scripts: true,
+      tasks: true,
+    },
+    tasks: {
+      'precommit:all': {
+        command: 'true',
+        dependsOn: ['check', 'lint:actions', 'test'],
+        cache: false,
+      },
+      'verify:all': {
+        command: ['node scripts/check-bundle.mjs', 'node scripts/check-pwa.mjs'],
+        dependsOn: [
+          'check',
+          'lint:actions',
+          'doctor',
+          'doctor:design',
+          'fallow:check',
+          'test:coverage',
+          'build',
+        ],
+        cache: false,
+      },
+    },
+  },
   plugins: [
     react(),
     VitePWA({
@@ -96,8 +143,8 @@ export default defineConfig({
         start_url: '/',
         scope: '/',
         display: 'standalone',
-        theme_color: '#f4f2ee',
-        background_color: '#f4f2ee',
+        theme_color: '#f5f3ef',
+        background_color: '#f5f3ef',
         icons: [
           { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' },
@@ -139,9 +186,47 @@ export default defineConfig({
     inlineEntryAssets(),
   ],
   test: {
-    environment: 'jsdom',
-    setupFiles: ['./src/test/setup.ts'],
-    include: ['src/**/*.test.{ts,tsx}'],
+    pool: 'vmThreads',
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: 'domain',
+          environment: 'node',
+          setupFiles: ['./src/test/setup.ts'],
+          include: ['src/domain/**/*.test.ts'],
+          exclude: [
+            'src/domain/backup.test.ts',
+            'src/domain/bills.test.ts',
+            'src/domain/fixedCosts.test.ts',
+            'src/domain/i18n.test.ts',
+            'src/domain/keyboardFocus.test.ts',
+            'src/domain/storage.preferences.test.ts',
+            'src/domain/storage.test.ts',
+            'src/domain/theme.test.ts',
+          ],
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: 'dom',
+          environment: 'jsdom',
+          setupFiles: ['./src/test/setup.ts'],
+          include: [
+            'src/**/*.test.tsx',
+            'src/domain/backup.test.ts',
+            'src/domain/bills.test.ts',
+            'src/domain/fixedCosts.test.ts',
+            'src/domain/i18n.test.ts',
+            'src/domain/keyboardFocus.test.ts',
+            'src/domain/storage.preferences.test.ts',
+            'src/domain/storage.test.ts',
+            'src/domain/theme.test.ts',
+          ],
+        },
+      },
+    ],
     coverage: {
       provider: 'v8',
       reporter: ['text', 'html', 'json'],

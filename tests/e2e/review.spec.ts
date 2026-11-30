@@ -70,7 +70,7 @@ test('merges simultaneous additions from two open tabs and propagates reset', as
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await page.getByRole('button', { name: 'Reset saved settings' }).click();
   await page.getByRole('button', { name: 'Reset', exact: true }).click();
-  await expect(second.getByRole('button', { name: 'Start calculating' })).toBeVisible();
+  await expect(second.getByRole('button', { name: 'Continue' })).toBeVisible();
 });
 
 test('merges open dialog drafts with other-tab edits and respects deletion', async ({
@@ -213,13 +213,15 @@ test('keeps result, masking, and page navigation reading positions steady', asyn
   await waitForStillness(page);
   expect(Math.abs((await page.locator('.result-share').boundingBox())!.y - before)).toBeLessThan(2);
   await monthly(page);
+  await page.getByRole('radio', { name: /^Fixed costs/ }).check();
   await addCost(page, 'Rent', '950');
+  await page.getByRole('radio', { name: /^Bills/ }).check();
   await page.getByRole('button', { name: 'Add bill', exact: true }).click();
   await page.getByRole('dialog').getByLabel('Name', { exact: true }).fill('Power');
   await page.getByRole('dialog').getByLabel('Amount', { exact: true }).fill('100');
   await page.getByRole('dialog').getByRole('button', { name: 'Add', exact: true }).click();
   await waitForStillness(page);
-  const heading = page.locator('.fixed-costs .list-heading');
+  const heading = page.locator('.bills .list-heading');
   await page.evaluate(() => scrollTo(0, 0));
   const top = (await heading.boundingBox())!.y;
   const rowHeight = (await page.locator('.bill-row').boundingBox())!.height;

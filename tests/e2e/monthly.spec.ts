@@ -287,6 +287,7 @@ test.describe('Affordi monthly page', () => {
       .boundingBox();
     expect(field!.y).toBeGreaterThan(name!.y + name!.height - 1);
 
+    await page.getByRole('radio', { name: /^Fixed costs/ }).check();
     await addFixedCost(page, 'Home and contents insurance', '1234.56', {
       first: ['December', '1976'],
       last: ['December', '2075'],

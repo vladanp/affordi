@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import { App } from './App';
 
@@ -137,14 +137,14 @@ describe('App', () => {
     expect(screen.getByRole('button', { name: 'Hide amounts' })).toBeInTheDocument();
   });
 
-  it('renders the setup flow for a first visit', () => {
+  it('renders the 2-step setup flow for a first visit with schedule presets and weekly hours', () => {
     render(<App />);
 
     expect(screen.getByText('Affordi')).toBeInTheDocument();
     expect(
       screen.getByRole('heading', { level: 1, name: 'Turn prices into working time' }),
     ).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Start calculating' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Continue' })).toBeInTheDocument();
     const income = screen.getByLabelText('Take home income');
     expect(income).toHaveAttribute('type', 'text');
     expect(income).toHaveAttribute('data-masked', 'false');
@@ -163,13 +163,26 @@ describe('App', () => {
     expect(maskedIncome).toHaveFocus();
     fireEvent.click(screen.getByRole('button', { name: 'Show income' }));
     expect(screen.getByLabelText('Take home income')).toHaveAttribute('data-masked', 'false');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    expect(screen.getByRole('button', { name: 'Start calculating' })).toBeInTheDocument();
+    expect(screen.getByText('40h / week')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '4 days · 10h' }));
+    expect(screen.getByLabelText('Work starts')).toHaveValue('08:00');
+    expect(screen.getByLabelText('Work ends')).toHaveValue('18:00');
+    expect(screen.getByRole('checkbox', { name: 'Friday' })).not.toBeChecked();
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    expect(screen.getByLabelText('Take home income')).toHaveValue('3000');
   });
 
   it('validates setup and calculates immediately with comma decimals', () => {
     render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    expect(screen.getByText('Enter an income greater than 0.')).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Take home income'), {
       target: { value: '3000' },
     });
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
     fireEvent.click(screen.getByRole('button', { name: 'Start calculating' }));
     fireEvent.change(screen.getByRole('textbox', { name: 'How much does it cost?' }), {
       target: { value: '750,00' },
@@ -214,7 +227,7 @@ describe('App', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Settings' }));
     fireEvent.click(screen.getByRole('button', { name: 'Reset saved settings' }));
     fireEvent.click(screen.getByRole('button', { name: 'Reset' }));
-    expect(screen.getByRole('button', { name: 'Start calculating' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Continue' })).toBeInTheDocument();
   });
 
   it('keeps returning users on the calculator and recalculates after settings change', () => {
@@ -668,12 +681,13 @@ describe('App', () => {
     expect(localStorage.getItem('affordi.fixedCosts.v1')).toBeNull();
     expect(localStorage.getItem('affordi.bills.v1')).toBeNull();
     expect(localStorage.getItem('affordi.settings.v1')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Start calculating' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Continue' })).toBeInTheDocument();
   });
 
   it('rejects impossible work schedules during setup', () => {
     render(<App />);
     fireEvent.change(screen.getByLabelText('Take home income'), { target: { value: '3000' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
     fireEvent.change(screen.getByLabelText('Work ends'), { target: { value: '09:00' } });
     fireEvent.click(screen.getByRole('button', { name: 'Start calculating' }));
     expect(screen.getByText('Choose an end time different from the start.')).toBeInTheDocument();
@@ -703,6 +717,50 @@ describe('App', () => {
       weeklyHours: 3,
       workingDaysPerWeek: 2,
     });
+  });
+
+  it('fills quick price chips and saves recurring prices directly as fixed costs', () => {
+    localStorage.setItem('affordi.settings.v1', savedSettings);
+    render(<App />);
+
+    fireEvent.click(screen.getByRole('button', { name: '€50' }));
+    expect(screen.getByRole('textbox', { name: 'How much does it cost?' })).toHaveValue('50');
+    expect(screen.queryByRole('button', { name: 'Save as fixed cost' })).not.toBeInTheDocument();
+
+    fireEvent.change(screen.getByRole('combobox', { name: 'How often you pay' }), {
+      target: { value: 'monthly' },
+    });
+    const saveButton = screen.getByRole('button', { name: 'Save as fixed cost' });
+    fireEvent.click(saveButton);
+
+    const dialog = within(screen.getByRole('dialog', { name: 'Add a fixed cost' }));
+    expect(dialog.getByRole('textbox', { name: 'Amount each month' })).toHaveValue('50');
+    fireEvent.change(dialog.getByRole('textbox', { name: 'Name' }), {
+      target: { value: 'Gym' },
+    });
+    fireEvent.click(dialog.getByRole('button', { name: 'Add' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Saved to Monthly' })).toBeInTheDocument();
+    expect(
+      JSON.parse(localStorage.getItem('affordi.fixedCosts.v1') ?? '{}').fixedCosts,
+    ).toMatchObject([{ name: 'Gym', amount: 50 }]);
+
+    fireEvent.change(screen.getByRole('combobox', { name: 'How often you pay' }), {
+      target: { value: 'yearly' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Save as fixed cost' }));
+    const yearlyDialog = within(screen.getByRole('dialog', { name: 'Add a fixed cost' }));
+    expect(yearlyDialog.getByRole('textbox', { name: 'Amount each year' })).toHaveValue('50');
+    fireEvent.change(yearlyDialog.getByRole('textbox', { name: 'Name' }), {
+      target: { value: 'Domain' },
+    });
+    fireEvent.click(yearlyDialog.getByRole('button', { name: 'Add' }));
+    expect(
+      JSON.parse(localStorage.getItem('affordi.fixedCosts.v1') ?? '{}').fixedCosts,
+    ).toMatchObject([
+      { name: 'Gym', amount: 50 },
+      { name: 'Domain', amount: 50, frequency: 'yearly' },
+    ]);
   });
 
   it('keeps unsaved edits and returns focus after declining a reset', () => {

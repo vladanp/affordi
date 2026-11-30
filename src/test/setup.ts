@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom/vitest';
-import { vi } from 'vitest';
+import { vi } from 'vite-plus/test';
 
 import { loadLocale, supportedLocales } from '../domain/i18n';
 
@@ -15,4 +15,6 @@ vi.mock('virtual:pwa-register/react', () => ({
 }));
 
 // jsdom has no scrolling surface; browser tests exercise real scroll positioning.
-window.scrollTo = vi.fn();
+if (typeof window !== 'undefined') {
+  window.scrollTo = vi.fn();
+}

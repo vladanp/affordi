@@ -16,14 +16,14 @@ Affordi has no account, backend, analytics, advertising, or tracking. Income set
 
 ## Stack
 
-- React 19, TypeScript, and Vite
+- React 19, TypeScript 7, and Vite+ (`vp` — unifying Vite 8/Rolldown, Vitest 5, Oxlint, Oxfmt, and cached parallel task running)
 - Native CSS, split by responsibility, with `light-dark()` color tokens and container queries
 - The platform system font, so no font file delays the first paint
 - Lucide React for the small icon set
 - `vite-plugin-pwa` with a generated Workbox service worker
-- Vitest and React Testing Library
+- Vitest (split Node domain and `vmThreads` jsdom projects) and React Testing Library
 - Playwright on Chromium, Firefox, and WebKit, with axe accessibility checks
-- Oxlint, Oxfmt, actionlint, React Doctor, and Fallow
+- actionlint, React Doctor, and Fallow
 - Lighthouse CI and semantic-release
 
 Exact Node and pnpm versions are declared in `mise.toml`. Application dependencies are pinned exactly.
@@ -43,25 +43,26 @@ The install configures the committed Git hooks through `core.hooksPath` when the
 ### Commands
 
 ```sh
-pnpm dev             # Development server
-pnpm build           # Type check and production build
-pnpm preview         # Preview the production build
-pnpm test            # Unit and component tests
+pnpm dev             # Development server (vp dev)
+pnpm build           # Type check and production build (vp build)
+pnpm preview         # Preview the production build (vp preview)
+pnpm test            # Unit and component tests (vp test)
 pnpm test:coverage   # Tests with coverage
 pnpm test:e2e        # Chromium, Firefox, and WebKit
 pnpm test:a11y       # Browser accessibility flows
 pnpm test:pwa        # Chromium offline and service worker flow
-pnpm lint            # Oxlint with type aware React checks
+pnpm check           # Format, type-aware lint, and type check (vp check)
+pnpm lint            # Oxlint with type aware React checks (vp lint)
 pnpm lint:fix        # Apply safe lint fixes
 pnpm run doctor        # React correctness, security, and architecture audit
 pnpm run doctor:design # Focused React UI design audit
 pnpm fallow:check      # Deterministic dead code CI gate
 pnpm fallow:audit      # Structural review using measured coverage from pnpm verify
 pnpm lint:actions      # GitHub Actions validation
-pnpm format          # Write Oxfmt formatting
+pnpm format          # Write Oxfmt formatting (vp fmt)
 pnpm format:check    # Verify formatting
 pnpm typecheck       # Strict TypeScript
-pnpm verify          # Main local quality gates
+pnpm verify          # Parallel cached quality gates (vp run verify)
 pnpm run ci          # All local CI gates, including browsers and Lighthouse
 pnpm lighthouse      # Lighthouse assertions for speed, accessibility, and SEO
 ```
@@ -71,8 +72,8 @@ With pnpm 12, bare `pnpm ci` is the package manager's frozen install alias. Use 
 ## Architecture
 
 - Pure functions calculate hourly income, work duration, earning rates, today's progress through the workday, and localized presentation.
-- One React state owner coordinates setup, the three pages, fixed costs, bills, and the native settings dialog.
-- Navigation returns each page to the top and keyboard navigation focuses its heading. Monthly always shows current totals, has direct section jumps, puts bill entry before a collapsible chart, and uses two columns beside fixed costs on desktop. Earnings uses a card grid on desktop.
+- One React state owner coordinates 2-step setup (with schedule presets and live weekly hours), the three pages, fixed costs, bills, and the native settings dialog.
+- Navigation returns each page to the top and keyboard navigation focuses its heading. Cost uses a two-column studio layout on desktop with quick price chips and one-tap saving of recurring prices to fixed costs. Earnings highlights live work earnings with a workday timeline, links costs coverage to Monthly, and frames average pay rates in a card. Monthly shows totals with an income allocation bar, switches cleanly between bills and fixed costs on mobile, puts bill entry before a styled collapsible chart with a live month readout, and uses two columns on desktop.
 - The Cost, Earnings, and Monthly pages are linked by URL hash (`#cost`, `#earnings`, `#monthly`), so each has its own address, title, and history entry without a router. Links to the former Fixed costs and Bills pages open the Monthly page. Their tabs sit in the top bar, or in a tab bar fixed to the bottom of the screen on a phone, with an icon over each label within reach of a thumb. The settings button shows only its icon. React `Activity` keeps a hidden page's state, such as a typed price, and stops its timers.
 - Fixed costs and bills are added and edited in a native dialog that rises from the bottom on a phone, and bill amounts are typed straight into the month they belong to. While a long dialog such as Settings scrolls, its title and close button stay at the top and Cancel and Save at the bottom, unless the screen is too short for both. Each list is validated at its own versioned storage boundary, and malformed or repeated entries are dropped one by one instead of losing the whole list. Fixed costs saved before first payments existed load without one. A bill keeps at most its 120 newest monthly amounts.
 - Live totals show the currency's usual decimals, rounded down so they never run ahead, and refresh once a second. They are never announced by screen readers on each change.

@@ -210,6 +210,21 @@ const german: Catalog = {
   'theme.system': 'System',
   'theme.light': 'Hell',
   'theme.dark': 'Dunkel',
+  'setup.stepIncome': 'Einkommen',
+  'setup.stepSchedule': 'Arbeitszeit',
+  'setup.continue': 'Weiter',
+  'setup.back': 'Zurück',
+  'setup.presetStandard': 'Mo–Fr · 9–17',
+  'setup.presetEarly': 'Mo–Fr · 8–16',
+  'setup.presetFourDay': '4 Tage · 10 Std.',
+  'setup.weeklyHours': '{{hours}} Std. / Woche',
+  'settings.sectionIncome': 'Einkommen',
+  'settings.sectionSchedule': 'Arbeitszeit',
+  'settings.sectionPreferences': 'Darstellung & Sprache',
+  'calculator.saveAsFixedCost': 'Als Fixkosten speichern',
+  'calculator.savedAsFixedCost': 'Unter Monatlich gespeichert',
+  'earnings.viewMonthly': 'Monatliche Kosten ansehen',
+  'monthly.allocation': 'Aufteilung des Monatseinkommens',
 };
 
 export default german;

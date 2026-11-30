@@ -1,5 +1,5 @@
 import { useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { Eye, EyeOff } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Eye, EyeOff } from 'lucide-react';
 
 import { isPayFrequency, payFrequencies } from '../domain/calculations';
 import {
@@ -10,7 +10,12 @@ import {
   type TranslationKey,
   type Translator,
 } from '../domain/i18n';
-import { formatDecimalInput, parseDecimalInput, translateDecimalInput } from '../domain/input';
+import {
+  formatDecimalInput,
+  parseBreakMinutes,
+  parseDecimalInput,
+  translateDecimalInput,
+} from '../domain/input';
 import { currencyOptions, getCurrencySymbol, isCurrencyCode } from '../domain/locale';
 import { isWorkSchedule, parseTimeInput, timeInputValue, type Weekday } from '../domain/schedule';
 import {
@@ -22,7 +27,7 @@ import {
 import { isThemePreference, themePreferences, type ThemePreference } from '../domain/theme';
 import { FieldError } from './FieldError';
 import { Segmented, type SegmentOption } from './Segmented';
-import { WorkScheduleFields, type ScheduleErrors } from './WorkScheduleFields';
+import { WorkScheduleFields, type ScheduleErrors, type SchedulePreset } from './WorkScheduleFields';
 
 interface IncomeFormBaseProps {
   onSubmit: (settings: AffordiSettings) => void;
@@ -44,6 +49,8 @@ interface EditIncomeFormProps extends IncomeFormBaseProps {
 }
 
 type IncomeFormProps = SetupIncomeFormProps | EditIncomeFormProps;
+
+type SetupStep = 'income' | 'schedule';
 
 interface FormValues {
   netIncome: string;
@@ -278,15 +285,6 @@ const fieldOrder = [
   'theme',
 ] as const satisfies readonly (keyof FormValues)[];
 
-/** Whole non-negative break minutes, with blank treated as 0 and invalid input rejected. */
-function parseBreakMinutes(value: string): number | null {
-  const trimmed = value.trim();
-  if (trimmed === '') return 0;
-  if (!/^\d+$/.test(trimmed)) return null;
-  const minutes = Number(trimmed);
-  return Number.isSafeInteger(minutes) ? minutes : null;
-}
-
 function shiftLengthMinutes(start: number, end: number): number {
   return end > start ? end - start : end + 24 * 60 - start;
 }
@@ -355,6 +353,15 @@ function changeFormValue(current: FormValues, name: TextValueName, value: string
   };
 }
 
+function validateIncomeStep(values: FormValues, copy: Translator): FormErrors {
+  const errors: FormErrors = {};
+  const netIncome = parseDecimalInput(values.netIncome, copy.locale);
+  if (netIncome === null || netIncome <= 0) errors.netIncome = 'validation.income';
+  if (!isPayFrequency(values.payFrequency)) errors.payFrequency = 'validation.payFrequency';
+  if (!isCurrencyCode(values.currency)) errors.currency = 'validation.currency';
+  return errors;
+}
+
 function validate(
   values: FormValues,
   copy: Translator,
@@ -395,14 +402,186 @@ function firstControl(form: HTMLFormElement, name: string): Element | null {
   return control instanceof RadioNodeList ? (control.item(0) ?? null) : control;
 }
 
+function focusInvalid(form: HTMLFormElement, errors: FormErrors, customHours: boolean) {
+  const firstInvalidName = fieldOrder.find((name) => errors[name] !== undefined);
+  const firstInvalidControl =
+    customHours && errors.workDays === 'validation.schedule'
+      ? form.querySelector('[data-schedule] input')
+      : firstControl(form, firstInvalidName ?? '');
+  if (firstInvalidControl instanceof HTMLElement) firstInvalidControl.focus();
+}
+
+interface SetupStepperProps {
+  copy: Translator;
+  onSelect: (next: SetupStep) => void;
+  step: SetupStep;
+}
+
+function SetupStepper({ copy, onSelect, step }: SetupStepperProps) {
+  return (
+    <div className="setup-steps form-wide">
+      <button
+        aria-current={step === 'income' ? 'step' : undefined}
+        className="setup-step-pill"
+        data-active={step === 'income' || undefined}
+        data-complete={step === 'schedule' || undefined}
+        onClick={() => onSelect('income')}
+        type="button"
+      >
+        <span aria-hidden="true" className="setup-step-number">
+          1
+        </span>
+        {copy.t('setup.stepIncome')}
+      </button>
+      <button
+        aria-current={step === 'schedule' ? 'step' : undefined}
+        className="setup-step-pill"
+        data-active={step === 'schedule' || undefined}
+        onClick={() => onSelect('schedule')}
+        type="button"
+      >
+        <span aria-hidden="true" className="setup-step-number">
+          2
+        </span>
+        {copy.t('setup.stepSchedule')}
+      </button>
+    </div>
+  );
+}
+
+interface EditSettingsBodyProps {
+  children?: ReactNode;
+  copy: Translator;
+  errors: FormErrors;
+  incomeFields: ReactNode;
+  onCancel: () => void;
+  onUpdate: (name: TextValueName, value: string) => void;
+  scheduleFields: ReactNode;
+  values: FormValues;
+}
+
+function EditSettingsBody({
+  children,
+  copy,
+  errors,
+  incomeFields,
+  onCancel,
+  onUpdate,
+  scheduleFields,
+  values,
+}: EditSettingsBodyProps) {
+  return (
+    <>
+      <div className="form-section form-wide">
+        <h3 className="form-section-title">{copy.t('settings.sectionIncome')}</h3>
+        <div className="form-section-grid">{incomeFields}</div>
+      </div>
+
+      <div className="form-section form-wide">
+        <h3 className="form-section-title">{copy.t('settings.sectionSchedule')}</h3>
+        <div className="form-section-grid">{scheduleFields}</div>
+      </div>
+
+      <div className="form-section form-wide">
+        <h3 className="form-section-title">{copy.t('settings.sectionPreferences')}</h3>
+        <div className="form-section-grid">
+          <SelectField
+            error={errors.language === undefined ? undefined : copy.t(errors.language)}
+            label={copy.t('form.languageLabel')}
+            name="language"
+            onChange={onUpdate}
+            options={supportedLocales.map((language) => ({
+              label: copy.language(language),
+              value: language,
+            }))}
+            value={values.language}
+          />
+          <SegmentedField
+            error={errors.theme === undefined ? undefined : copy.t(errors.theme)}
+            label={copy.t('form.themeLabel')}
+            name="theme"
+            onChange={onUpdate}
+            options={themePreferences.map((theme) => ({
+              label: copy.theme(theme),
+              value: theme,
+            }))}
+            value={values.theme}
+          />
+        </div>
+      </div>
+
+      {children}
+
+      <div className="form-actions form-wide">
+        <button className="button button-quiet" onClick={onCancel} type="button">
+          {copy.t('form.cancel')}
+        </button>
+        <button className="button button-primary" type="submit">
+          {copy.t('form.save')}
+        </button>
+      </div>
+    </>
+  );
+}
+
+interface SetupFlowBodyProps {
+  copy: Translator;
+  incomeFields: ReactNode;
+  onBack: () => void;
+  onSelectStep: (step: SetupStep) => void;
+  scheduleFields: ReactNode;
+  step: SetupStep;
+}
+
+function SetupFlowBody({
+  copy,
+  incomeFields,
+  onBack,
+  onSelectStep,
+  scheduleFields,
+  step,
+}: SetupFlowBodyProps) {
+  return (
+    <>
+      <SetupStepper copy={copy} onSelect={onSelectStep} step={step} />
+      {step === 'income' ? (
+        <>
+          {incomeFields}
+          <div className="form-actions form-wide">
+            <button className="button button-primary button-with-icon" type="submit">
+              {copy.t('setup.continue')}
+              <ArrowRight aria-hidden="true" size={18} strokeWidth={2} />
+            </button>
+          </div>
+        </>
+      ) : (
+        <>
+          {scheduleFields}
+          <div className="form-actions form-wide">
+            <button className="button button-quiet button-with-icon" onClick={onBack} type="button">
+              <ArrowLeft aria-hidden="true" size={18} strokeWidth={2} />
+              {copy.t('setup.back')}
+            </button>
+            <button className="button button-primary" type="submit">
+              {copy.t('form.start')}
+            </button>
+          </div>
+        </>
+      )}
+    </>
+  );
+}
+
 export function IncomeForm(props: IncomeFormProps) {
   const editMode = props.mode === 'edit';
+  const [step, setStep] = useState<SetupStep>('income');
   const [values, setValues] = useState<FormValues>(() => {
     if (props.mode === 'edit') return valuesFromSettings(props.initialValues);
     const defaults = defaultSettings();
     return { ...valuesFromSettings(defaults), netIncome: '' };
   });
   const [errors, setErrors] = useState<FormErrors>({});
+  const formRef = useRef<HTMLFormElement>(null);
   const copy = createTranslator(values.language);
 
   function update(name: TextValueName, value: string) {
@@ -422,12 +601,63 @@ export function IncomeForm(props: IncomeFormProps) {
     clearError('workDays');
   }
 
+  function applyPreset(preset: SchedulePreset) {
+    setValues((current) => ({
+      ...current,
+      workStart: preset.workStart,
+      workEnd: preset.workEnd,
+      workBreak: preset.workBreak,
+      workDays: preset.workDays,
+      customHours: false,
+      dayHours: Object.fromEntries(
+        Object.keys(current.dayHours).map((day) => [
+          day,
+          {
+            workStart: preset.workStart,
+            workEnd: preset.workEnd,
+            workBreak: preset.workBreak,
+          },
+        ]),
+      ),
+    }));
+    setErrors((current) => {
+      const next = { ...current };
+      delete next.workStart;
+      delete next.workEnd;
+      delete next.workBreak;
+      delete next.workDays;
+      return next;
+    });
+  }
+
   function clearError(name: keyof FormValues) {
     setErrors((current) => ({ ...current, [name]: undefined }));
   }
 
+  function advanceToSchedule(form: HTMLFormElement | null) {
+    const stepErrors = validateIncomeStep(values, copy);
+    if (Object.keys(stepErrors).length > 0) {
+      setErrors((current) => ({ ...current, ...stepErrors }));
+      if (form !== null) focusInvalid(form, stepErrors, false);
+      return;
+    }
+    setStep('schedule');
+  }
+
+  function selectStep(next: SetupStep) {
+    if (next === 'income') {
+      setStep('income');
+      return;
+    }
+    advanceToSchedule(formRef.current);
+  }
+
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!editMode && step === 'income') {
+      advanceToSchedule(event.currentTarget);
+      return;
+    }
     // Hidden amounts are chosen on the earnings page, so the form keeps the saved choice.
     const hideAmounts = props.mode === 'edit' && props.initialValues.hideAmounts;
     const result = validate(values, copy, hideAmounts);
@@ -437,21 +667,11 @@ export function IncomeForm(props: IncomeFormProps) {
       return;
     }
 
-    const firstInvalidName = fieldOrder.find((name) => result.errors[name] !== undefined);
-    const firstInvalidControl =
-      values.customHours && result.errors.workDays === 'validation.schedule'
-        ? event.currentTarget.querySelector('[data-schedule] input')
-        : firstControl(event.currentTarget, firstInvalidName ?? '');
-    if (firstInvalidControl instanceof HTMLElement) firstInvalidControl.focus();
+    focusInvalid(event.currentTarget, result.errors, values.customHours);
   }
 
-  return (
-    <form
-      className={`income-form${editMode ? '' : ' setup-card'}`}
-      hidden={props.mode === 'edit' && props.hidden === true}
-      noValidate
-      onSubmit={handleSubmit}
-    >
+  const incomeFields = (
+    <>
       <IncomeField
         copy={copy}
         currency={values.currency}
@@ -460,7 +680,6 @@ export function IncomeForm(props: IncomeFormProps) {
         onChange={(value) => update('netIncome', value)}
         value={values.netIncome}
       />
-
       <SelectField
         error={errors.payFrequency === undefined ? undefined : copy.t(errors.payFrequency)}
         label={copy.t('form.payFrequencyLabel')}
@@ -480,56 +699,58 @@ export function IncomeForm(props: IncomeFormProps) {
         options={currencyOptions.map((currency) => ({ label: currency, value: currency }))}
         value={values.currency}
       />
-      <WorkScheduleFields
-        copy={copy}
-        errors={errors}
-        onTimeChange={update}
-        onWorkDaysChange={updateWorkDays}
-        onCustomChange={(customHours) => {
-          setValues((current) => ({ ...current, customHours }));
-          clearError('workDays');
-        }}
-        onDayChange={(day, hours) => {
-          setValues((current) => ({ ...current, dayHours: { ...current.dayHours, [day]: hours } }));
-          clearError('workDays');
-        }}
-        values={values}
-      />
-      {editMode && (
-        <>
-          <SelectField
-            error={errors.language === undefined ? undefined : copy.t(errors.language)}
-            label={copy.t('form.languageLabel')}
-            name="language"
-            onChange={update}
-            options={supportedLocales.map((language) => ({
-              label: copy.language(language),
-              value: language,
-            }))}
-            value={values.language}
-          />
-          <SegmentedField
-            error={errors.theme === undefined ? undefined : copy.t(errors.theme)}
-            label={copy.t('form.themeLabel')}
-            name="theme"
-            onChange={update}
-            options={themePreferences.map((theme) => ({ label: copy.theme(theme), value: theme }))}
-            value={values.theme}
-          />
-          {props.children}
-        </>
-      )}
+    </>
+  );
 
-      <div className="form-actions form-wide">
-        {editMode && (
-          <button className="button button-quiet" onClick={props.onCancel} type="button">
-            {copy.t('form.cancel')}
-          </button>
-        )}
-        <button className="button button-primary" type="submit">
-          {editMode ? copy.t('form.save') : copy.t('form.start')}
-        </button>
-      </div>
+  const scheduleFields = (
+    <WorkScheduleFields
+      copy={copy}
+      errors={errors}
+      onTimeChange={update}
+      onWorkDaysChange={updateWorkDays}
+      onPresetApply={applyPreset}
+      onCustomChange={(customHours) => {
+        setValues((current) => ({ ...current, customHours }));
+        clearError('workDays');
+      }}
+      onDayChange={(day, hours) => {
+        setValues((current) => ({ ...current, dayHours: { ...current.dayHours, [day]: hours } }));
+        clearError('workDays');
+      }}
+      values={values}
+    />
+  );
+
+  return (
+    <form
+      className={`income-form${editMode ? ' settings-form' : ' setup-card'}`}
+      hidden={props.mode === 'edit' && props.hidden === true}
+      noValidate
+      onSubmit={handleSubmit}
+      ref={formRef}
+    >
+      {props.mode === 'edit' ? (
+        <EditSettingsBody
+          copy={copy}
+          errors={errors}
+          incomeFields={incomeFields}
+          onCancel={props.onCancel}
+          onUpdate={update}
+          scheduleFields={scheduleFields}
+          values={values}
+        >
+          {props.children}
+        </EditSettingsBody>
+      ) : (
+        <SetupFlowBody
+          copy={copy}
+          incomeFields={incomeFields}
+          onBack={() => setStep('income')}
+          onSelectStep={selectStep}
+          scheduleFields={scheduleFields}
+          step={step}
+        />
+      )}
     </form>
   );
 }

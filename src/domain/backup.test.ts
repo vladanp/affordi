@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { createBackup, parseBackup, restoreBackup } from './backup';
 import { defaultSettings, saveSettings } from './storage';
 

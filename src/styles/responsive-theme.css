@@ -2,19 +2,19 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-content: start;
-  gap: clamp(1.75rem, 5vw, 3rem);
-  padding-block-start: max(1.25rem, env(safe-area-inset-top));
+  gap: clamp(1.5rem, 4.5vw, 2.75rem);
+  padding-block-start: max(1rem, env(safe-area-inset-top));
 }
 
 .setup-intro {
   display: grid;
-  gap: clamp(1.25rem, 4vw, 2rem);
+  gap: clamp(1rem, 3.5vw, 1.75rem);
   max-width: 40rem;
 }
 
 .setup-intro h1 {
-  max-width: 16ch;
-  font-size: clamp(2.5rem, 4vw + 1.25rem, 4.25rem);
+  max-width: 15ch;
+  font-size: clamp(2.25rem, 4vw + 1.15rem, 4rem);
 }
 
 .setup-panel {
@@ -24,7 +24,7 @@
 
 @media (min-width: 60rem) {
   .setup-shell {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 36rem);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 34rem);
     align-content: center;
     align-items: center;
     column-gap: clamp(2rem, 6vw, 5rem);
@@ -38,7 +38,11 @@
 /* On a phone the page tabs become a bar along the bottom, in reach of a thumb. */
 @media (max-width: 44rem) {
   .calculator-shell {
-    padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+    padding-bottom: calc(5.25rem + env(safe-area-inset-bottom));
+  }
+
+  .result-card {
+    scroll-margin-bottom: calc(5.25rem + env(safe-area-inset-bottom));
   }
 
   .page-nav {
@@ -50,17 +54,17 @@
     gap: 0;
     border-top: 1px solid var(--color-line);
     border-radius: 0;
-    background: color-mix(in oklab, var(--color-surface) 92%, transparent);
-    padding: 0.375rem max(0.25rem, env(safe-area-inset-right))
-      max(0.375rem, env(safe-area-inset-bottom)) max(0.25rem, env(safe-area-inset-left));
-    backdrop-filter: blur(0.75rem);
+    background: color-mix(in oklab, var(--color-surface) 90%, transparent);
+    padding: 0.35rem max(0.25rem, env(safe-area-inset-right))
+      max(0.35rem, env(safe-area-inset-bottom)) max(0.25rem, env(safe-area-inset-left));
+    backdrop-filter: blur(0.85rem);
   }
 
   .page-nav a {
     gap: 0.2rem;
-    min-block-size: 3.25rem;
+    min-block-size: 3.125rem;
     border-radius: 0.875rem;
-    padding: 0.25rem 0.125rem;
+    padding: 0.2rem 0.125rem;
     font-size: 0.75rem;
     white-space: nowrap;
   }
@@ -79,11 +83,11 @@
 
   .page-nav a[aria-current='page'] .page-nav-icon {
     background: var(--color-highlight);
-    color: var(--color-on-highlight);
+    color: var(--color-highlight-ink);
   }
 
   .update-prompt {
-    bottom: calc(5.25rem + env(safe-area-inset-bottom));
+    bottom: calc(5rem + env(safe-area-inset-bottom));
   }
 }
 
@@ -130,35 +134,27 @@
 @media (max-height: 32rem) and (orientation: landscape) {
   .setup-shell {
     gap: 1rem;
-    padding-block-start: max(1rem, env(safe-area-inset-top));
+    padding-block-start: max(0.875rem, env(safe-area-inset-top));
   }
 
   .setup-intro h1 {
-    font-size: 2.25rem;
+    font-size: 2rem;
   }
 
   .income-form {
     gap: 0.75rem 1rem;
   }
 
-  .result-card {
-    min-block-size: 14rem;
-  }
-
   .topbar {
-    margin-bottom: 1rem;
+    margin-bottom: 0.875rem;
   }
 
   .page h1 {
-    font-size: 1.75rem;
-  }
-
-  .price-field {
-    margin-top: 0.75rem;
+    font-size: 1.625rem;
   }
 
   .card-stack {
-    margin-top: 1rem;
+    margin-top: 0.875rem;
   }
 }
 
@@ -185,29 +181,30 @@
   .setup-card,
   .price-input-wrap,
   .input-with-prefix,
-  .segmented {
-    border: 1px solid CanvasText;
-  }
-
-  .stat-card {
+  .segmented,
+  .stat-card,
+  .allocation-card,
+  .bills-chart-disclosure {
     border: 1px solid CanvasText;
   }
 
   .segment input:checked + span,
-  .day-chip input:checked + span {
+  .day-chip input:checked + span,
+  .preset-chip[data-active] {
     outline: 2px solid Highlight;
   }
 
   .earnings-work[data-state='working'] .earnings-status::before,
-  .meter > span {
+  .meter > span,
+  .workday-timeline-fill,
+  .allocation-segment {
     background: CanvasText;
   }
 
-  .meter {
-    outline: 1px solid CanvasText;
-  }
-
-  .share-segment {
+  .meter,
+  .share-segment,
+  .workday-timeline-track,
+  .allocation-bar {
     outline: 1px solid CanvasText;
   }
 

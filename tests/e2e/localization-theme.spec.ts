@@ -21,9 +21,10 @@ test.describe('localization and theme preferences', () => {
 
     await page.getByLabel('Nettoeinkommen').fill('3000');
     await page.getByRole('combobox', { name: 'Zahlungsrhythmus' }).selectOption('monthly');
+    await page.getByRole('radio', { name: 'EUR' }).check();
+    await page.getByRole('button', { name: 'Weiter' }).click();
     await page.getByLabel('Arbeitsbeginn').fill('09:00');
     await page.getByLabel('Arbeitsende').fill('17:00');
-    await page.getByRole('radio', { name: 'EUR' }).check();
     await page.getByRole('button', { name: 'Berechnung starten' }).click();
 
     await expect(page.getByRole('heading', { name: 'Was kostet es an Zeit?' })).toBeVisible();

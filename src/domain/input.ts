@@ -128,3 +128,12 @@ export function translateDecimalInput(
   const amount = parseDecimalInput(value, from);
   return amount === null ? value : formatDecimalInput(amount, to, minimumFractionDigits);
 }
+
+/** Whole non-negative break minutes, with blank treated as 0 and invalid input rejected. */
+export function parseBreakMinutes(value: string): number | null {
+  const trimmed = value.trim();
+  if (trimmed === '') return 0;
+  if (!containsOnlyDigits(trimmed)) return null;
+  const minutes = Number(trimmed);
+  return Number.isSafeInteger(minutes) ? minutes : null;
+}

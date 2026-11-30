@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { useState } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import type { Bill } from '../domain/bills';
 import type { FixedCost } from '../domain/fixedCosts';
@@ -709,5 +709,25 @@ describe('Monthly bills', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Hide amounts' }));
     expect(screen.queryByText(/€/)).not.toBeInTheDocument();
     expect(rows()[0]).toContain('Quarterly');
+  });
+
+  it('shows the monthly income allocation breakdown and switches sections', () => {
+    render(
+      <MonthlyPage
+        initialBills={[electricity, water]}
+        initialCosts={[{ ...insurance, amount: 1_000 }]}
+      />,
+    );
+    const allocation = screen.getByRole('group', { name: 'Monthly income breakdown' });
+    expect(allocation).toHaveTextContent(/Fixed costs \(33%\)/);
+    expect(allocation).toHaveTextContent(/Bills \(4%\)/);
+    expect(allocation).toHaveTextContent(/Left each month \(63%\)/);
+
+    const sections = document.querySelector('.monthly-sections')!;
+    expect(sections).toHaveAttribute('data-section', 'bills');
+    fireEvent.click(screen.getByRole('radio', { name: 'Fixed costs (1)' }));
+    expect(sections).toHaveAttribute('data-section', 'fixed-costs');
+    fireEvent.click(screen.getByRole('radio', { name: 'Bills (2)' }));
+    expect(sections).toHaveAttribute('data-section', 'bills');
   });
 });

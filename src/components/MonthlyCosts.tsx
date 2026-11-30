@@ -118,7 +118,11 @@ export function CostCard({
           period: copy.payPeriod('monthly'),
         })}
       </p>
-      <p className="stat-note cost-breakdown" aria-hidden={hidden || note === null}>
+      <p
+        className="stat-note cost-breakdown"
+        data-has-note={note !== null || undefined}
+        aria-hidden={hidden || note === null}
+      >
         {hidden ? '\u00a0' : (note ?? '\u00a0')}
       </p>
     </div>

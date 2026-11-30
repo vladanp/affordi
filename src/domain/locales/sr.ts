@@ -204,6 +204,21 @@ const serbian: Catalog = {
   'theme.system': 'Sistem',
   'theme.light': 'Svetlo',
   'theme.dark': 'Tamno',
+  'setup.stepIncome': 'Prihod',
+  'setup.stepSchedule': 'Raspored',
+  'setup.continue': 'Nastavi',
+  'setup.back': 'Nazad',
+  'setup.presetStandard': 'Pon–Pet · 9–17',
+  'setup.presetEarly': 'Pon–Pet · 8–16',
+  'setup.presetFourDay': '4 dana · 10 č',
+  'setup.weeklyHours': '{{hours}} č / ned.',
+  'settings.sectionIncome': 'Prihod',
+  'settings.sectionSchedule': 'Radno vreme',
+  'settings.sectionPreferences': 'Podešavanja',
+  'calculator.saveAsFixedCost': 'Sačuvaj kao fiksni trošak',
+  'calculator.savedAsFixedCost': 'Sačuvano u Mesečno',
+  'earnings.viewMonthly': 'Pogledaj mesečne troškove',
+  'monthly.allocation': 'Raspodela mesečnog prihoda',
 };
 
 export default serbian;

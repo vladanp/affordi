@@ -98,7 +98,12 @@ function PageShell({
         </button>
       </header>
       <Activity mode={page === 'cost' ? 'visible' : 'hidden'}>
-        <Calculator settings={settings} bills={bills} fixedCosts={fixedCosts} />
+        <Calculator
+          bills={bills}
+          fixedCosts={fixedCosts}
+          onAddFixedCost={(cost) => onFixedCostsChange([...fixedCosts, cost])}
+          settings={settings}
+        />
       </Activity>
       <Activity mode={page === 'earnings' ? 'visible' : 'hidden'}>
         <Earnings

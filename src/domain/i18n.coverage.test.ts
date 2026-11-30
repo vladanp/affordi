@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 
 import { createTranslator, supportedLocales, translationKeys } from './i18n';
 
@@ -29,6 +29,7 @@ describe('translation catalog completeness', () => {
       fixed: '€5',
       bills: '€5',
       names: 'Electricity and Water',
+      hours: 40,
     } as const;
 
     for (const locale of supportedLocales) {

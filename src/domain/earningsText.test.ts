@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 
 import { describeWorkStatus, formatEarned, formatProgress, formatRate } from './earningsText';
 import { createTranslator } from './i18n';
