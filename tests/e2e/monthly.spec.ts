@@ -163,7 +163,7 @@ test.describe('Affordi monthly page', () => {
     await amount('Electricity').fill('79');
     await amount('Electricity').press('Enter');
     await expect(amount('Water')).toBeFocused();
-    await expect(monthTotal).toHaveText('Total €79.00');
+    await expect(monthTotal).toHaveText('Total 1 of 2 €79.00');
 
     // The two recorded monthly totals are €125 and €79, averaging €102.
     await expect(page.locator('.monthly-total')).toContainText('€102.00');

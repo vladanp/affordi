@@ -77,26 +77,89 @@ export function useEditDialog<T extends { id: string }>(
   return { changedId, close, editing, onAnimationEnd, open, saved };
 }
 
+export interface CostAllocation {
+  billsLabel: string;
+  billsShare: number;
+  fixedLabel: string;
+  fixedShare: number;
+  label: string;
+  leftLabel: string;
+  leftShare: number;
+}
+
+export type OverviewPeriod = 'monthly' | 'yearly';
+
 interface CostCardProps {
+  allocation?: CostAllocation | null;
   className: string;
   copy: Translator;
   hidden: boolean;
   label: string;
   note?: string | null;
   percentage: number;
+  period?: OverviewPeriod;
   settings: AffordiSettings;
   value: number;
   workHours: number;
 }
 
-/** A monthly amount in money, work time, and share of take home pay. */
+function AllocationMeter({ allocation }: { allocation: CostAllocation }) {
+  return (
+    <div aria-label={allocation.label} className="cost-allocation" role="group">
+      <div aria-hidden="true" className="allocation-bar">
+        {allocation.fixedShare > 0 && (
+          <span
+            className="allocation-segment allocation-fixed"
+            style={{ inlineSize: `${allocation.fixedShare}%` }}
+          />
+        )}
+        {allocation.billsShare > 0 && (
+          <span
+            className="allocation-segment allocation-bills"
+            style={{ inlineSize: `${allocation.billsShare}%` }}
+          />
+        )}
+        {allocation.leftShare > 0 && (
+          <span
+            className="allocation-segment allocation-left"
+            style={{ inlineSize: `${allocation.leftShare}%` }}
+          />
+        )}
+      </div>
+      <ul className="allocation-legend">
+        {allocation.fixedShare > 0 && (
+          <li>
+            <span aria-hidden="true" className="allocation-dot allocation-fixed" />
+            {allocation.fixedLabel}
+          </li>
+        )}
+        {allocation.billsShare > 0 && (
+          <li>
+            <span aria-hidden="true" className="allocation-dot allocation-bills" />
+            {allocation.billsLabel}
+          </li>
+        )}
+        {allocation.leftShare > 0 && (
+          <li>
+            <span aria-hidden="true" className="allocation-dot allocation-left" />
+            {allocation.leftLabel}
+          </li>
+        )}
+      </ul>
+    </div>
+  );
+}
+
+/** A monthly or yearly cost amount in money, work time, and share of take home pay. */
 export function CostCard({
+  allocation = null,
   className,
   copy,
   hidden,
   label,
   note = null,
   percentage,
+  period = 'monthly',
   settings,
   value,
   workHours,
@@ -109,13 +172,17 @@ export function CostCard({
         <Money copy={copy} hidden={hidden} settings={settings} value={value} />
       </p>
       <p className="cost-work-time">{copy.ofWork(workTime)}</p>
-      <span aria-hidden="true" className="meter">
-        <span style={{ inlineSize: `${Math.min(percentage, 100)}%` }} />
-      </span>
+      {allocation !== null ? (
+        <AllocationMeter allocation={allocation} />
+      ) : (
+        <span aria-hidden="true" className="meter">
+          <span style={{ inlineSize: `${Math.min(percentage, 100)}%` }} />
+        </span>
+      )}
       <p className="stat-note">
         {copy.t('calculator.payContext', {
           percentage: formatIncomePercentage(percentage, copy.locale),
-          period: copy.payPeriod('monthly'),
+          period: copy.payPeriod(period),
         })}
       </p>
       <p
@@ -133,12 +200,28 @@ interface PayLeftCardProps {
   copy: Translator;
   hidden: boolean;
   payLeft: PayLeft;
+  period?: OverviewPeriod;
   settings: AffordiSettings;
 }
 
-/** What is left of monthly pay and per day, or the shortfall when nothing is. */
-export function PayLeftCard({ copy, hidden, payLeft, settings }: PayLeftCardProps) {
+/** What is left of monthly or yearly pay and per day, or the shortfall when nothing is. */
+export function PayLeftCard({
+  copy,
+  hidden,
+  payLeft,
+  period = 'monthly',
+  settings,
+}: PayLeftCardProps) {
   const short = payLeft.left < 0;
+  const multiplier = period === 'yearly' ? 12 : 1;
+  const labelKey =
+    period === 'yearly'
+      ? short
+        ? 'monthly.shortYearly'
+        : 'monthly.leftYearly'
+      : short
+        ? 'monthly.short'
+        : 'monthly.left';
   const note =
     short || hidden
       ? null
@@ -148,9 +231,14 @@ export function PayLeftCard({ copy, hidden, payLeft, settings }: PayLeftCardProp
 
   return (
     <div className="stat-card pay-left monthly-left" data-short={short || undefined}>
-      <p className="stat-label">{copy.t(short ? 'monthly.short' : 'monthly.left')}</p>
+      <p className="stat-label">{copy.t(labelKey)}</p>
       <p className="stat-amount">
-        <Money copy={copy} hidden={hidden} settings={settings} value={Math.abs(payLeft.left)} />
+        <Money
+          copy={copy}
+          hidden={hidden}
+          settings={settings}
+          value={Math.abs(payLeft.left) * multiplier}
+        />
       </p>
       <p className="stat-note" aria-hidden={note === null}>
         {note ?? '\u00a0'}

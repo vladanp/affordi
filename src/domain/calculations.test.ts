@@ -4,6 +4,7 @@ import {
   calculateHourlyRate,
   calculateHoursPerWorkday,
   calculateIncomePercentage,
+  calculateMoneyForHours,
   calculatePeriodIncome,
   calculateWorkHours,
   incomeComparisonPeriod,
@@ -11,6 +12,7 @@ import {
   isPriceRepeat,
   paymentsPerYear,
   priceComparison,
+  quickPricePresets,
   isValidIncomeSettings,
   type IncomeSettings,
 } from './calculations';
@@ -215,5 +217,18 @@ describe('recurring prices', () => {
     const workday = priceComparison(4.5, 'workday', monthlySettings);
     expect(workday.period).toBe('monthly');
     expect(workday.amount).toBeCloseTo(97.5, 10);
+  });
+
+  it('calculates net money earned for hours worked and scales quick price chips to income', () => {
+    expect(calculateMoneyForHours(0, monthlySettings)).toBe(0);
+    expect(calculateMoneyForHours(4, monthlySettings)).toBeCloseTo(69.2307, 3);
+    expect(calculateMoneyForHours(-1, monthlySettings)).toBeNull();
+    expect(calculateMoneyForHours(4, { ...monthlySettings, netIncome: 0 })).toBeNull();
+
+    expect(quickPricePresets(monthlySettings)).toEqual([15, 75, 150, 750]);
+    expect(quickPricePresets({ ...monthlySettings, netIncome: 300_000 })).toEqual([
+      1500, 7500, 15000, 75000,
+    ]);
+    expect(quickPricePresets({ ...monthlySettings, netIncome: 0 })).toEqual([15, 50, 150, 500]);
   });
 });

@@ -223,6 +223,23 @@ const french: Catalog = {
   'calculator.savedAsFixedCost': 'Ajouté à Mensuel',
   'earnings.viewMonthly': 'Voir les charges mensuelles',
   'monthly.allocation': 'Répartition du revenu mensuel',
+  'calculator.swapToTime': 'Heures en argent',
+  'calculator.swapToPrice': 'Prix en temps',
+  'calculator.timeTitle': 'Combien vaut votre temps ?',
+  'calculator.hoursUnit': 'h',
+  'calculator.hoursDescription': 'Heures de travail.',
+  'calculator.hoursError': 'Saisissez 0 heure ou plus.',
+  'calculator.clearHours': 'Effacer les heures',
+  'calculator.hourlyRate': '{{rate}} / h',
+  'earnings.coveredBy': 'Couvert d’ici le {{date}}',
+  'earnings.coveredOn': 'Couvert le {{date}}',
+  'monthly.totalYearly': 'Par an',
+  'monthly.leftYearly': 'Reste par an',
+  'monthly.shortYearly': 'Manque par an',
+  'monthly.periodToggle': 'Période d’aperçu',
+  'bills.repeatPrevious': 'Utiliser {{amount}} pour {{name}}',
+  'bills.enteredCount': '{{entered}} sur {{total}}',
+  'fixedCosts.endedGroup': 'Terminées ({{count}})',
 };
 
 export default french;

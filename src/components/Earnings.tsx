@@ -1,4 +1,4 @@
-import { ChevronRight } from 'lucide-react';
+import { CalendarCheck, ChevronRight } from 'lucide-react';
 
 import { averageMonthlyBills, type Bill } from '../domain/bills';
 import {
@@ -16,9 +16,9 @@ import {
 } from '../domain/earningsText';
 import { costsCoverage, monthlyFixedCosts, type FixedCost } from '../domain/fixedCosts';
 import { createTranslator, type Translator } from '../domain/i18n';
-import { monthWorkProgress, type WorkProgress } from '../domain/schedule';
+import { monthWorkProgress, monthWorkTargetDate, type WorkProgress } from '../domain/schedule';
 import type { AffordiSettings } from '../domain/storage';
-import { HiddenAmount, HideAmountsButton } from './HiddenAmount';
+import { HiddenAmount } from './HiddenAmount';
 import { useNow } from './useNow';
 
 /** Totals show the currency's usual decimals, so checking once a second keeps them current. */
@@ -73,6 +73,7 @@ interface ProgressCardProps {
   amount: string;
   className: string;
   copy: Translator;
+  footnote?: string | null;
   hidden: boolean;
   href?: string;
   hrefLabel?: string;
@@ -90,6 +91,7 @@ function ProgressCard({
   amount,
   className,
   copy,
+  footnote = null,
   hidden,
   href,
   hrefLabel,
@@ -133,6 +135,12 @@ function ProgressCard({
           <span className="visually-hidden">{spokenShare(percentage)}</span>
         </span>
       </p>
+      {footnote !== null && (
+        <p className="stat-note stat-date-note">
+          <CalendarCheck aria-hidden="true" size={14} strokeWidth={2} />
+          <span>{footnote}</span>
+        </p>
+      )}
     </div>
   );
 }
@@ -160,10 +168,9 @@ interface EarningsProps {
   bills: readonly Bill[];
   fixedCosts: readonly FixedCost[];
   settings: AffordiSettings;
-  onHideAmountsChange: (hideAmounts: boolean) => void;
 }
 
-export function Earnings({ bills, fixedCosts, settings, onHideAmountsChange }: EarningsProps) {
+export function Earnings({ bills, fixedCosts, settings }: EarningsProps) {
   const amountsHidden = settings.hideAmounts;
   const now = useNow(TICK_MS);
   const copy = createTranslator(settings.language);
@@ -176,7 +183,18 @@ export function Earnings({ bills, fixedCosts, settings, onHideAmountsChange }: E
   const month = calculateEarnedThisMonth(settings, rates, now, monthProgress);
   // Bills count at their average month, beside the fixed costs still paid this month.
   const billsAverage = averageMonthlyBills(bills, now);
-  const coverage = costsCoverage(month.amount, monthlyFixedCosts(fixedCosts, now) + billsAverage);
+  const monthlyCostsTotal = monthlyFixedCosts(fixedCosts, now) + billsAverage;
+  const coverage = costsCoverage(month.amount, monthlyCostsTotal);
+  const coveredDate =
+    coverage !== null && month.total > 0
+      ? monthWorkTargetDate(settings, coverage.total / month.total, now)
+      : null;
+  const coveredNote =
+    coveredDate === null || coverage === null
+      ? null
+      : copy.t(coverage.share >= 1 ? 'earnings.coveredOn' : 'earnings.coveredBy', {
+          date: copy.date(coveredDate, false),
+        });
   const withBills = billsAverage > 0;
   const rate = (value: number) =>
     amountsHidden ? <HiddenAmount copy={copy} /> : formatRate(value, currency, language);
@@ -187,7 +205,6 @@ export function Earnings({ bills, fixedCosts, settings, onHideAmountsChange }: E
         <h1 id="earnings-title" tabIndex={-1}>
           {copy.t('earnings.title')}
         </h1>
-        <HideAmountsButton copy={copy} hidden={amountsHidden} onChange={onHideAmountsChange} />
       </div>
 
       <div className="card-stack earnings-cards">
@@ -216,20 +233,12 @@ export function Earnings({ bills, fixedCosts, settings, onHideAmountsChange }: E
           total={formatRate(month.total, currency, language)}
         />
 
-        <div className="stat-card earnings-today">
-          <p className="stat-label">{copy.t('earnings.today')}</p>
-          <LiveAmount
-            amount={formatEarned(today.aroundTheClock, currency, language)}
-            copy={copy}
-            hidden={amountsHidden}
-          />
-        </div>
-
         {coverage !== null && (
           <ProgressCard
             amount={formatEarned(coverage.covered, currency, language)}
             className="earnings-fixed-costs"
             copy={copy}
+            footnote={coveredNote}
             hidden={amountsHidden}
             href="#monthly"
             hrefLabel={copy.t('earnings.viewMonthly')}
@@ -243,6 +252,15 @@ export function Earnings({ bills, fixedCosts, settings, onHideAmountsChange }: E
             total={coverage.share >= 1 ? null : formatRate(coverage.total, currency, language)}
           />
         )}
+
+        <div className="stat-card earnings-today earnings-today-compact">
+          <p className="stat-label">{copy.t('earnings.today')}</p>
+          <LiveAmount
+            amount={formatEarned(today.aroundTheClock, currency, language)}
+            copy={copy}
+            hidden={amountsHidden}
+          />
+        </div>
       </div>
 
       <div className="stat-card breakdown-card">

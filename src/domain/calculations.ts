@@ -201,3 +201,67 @@ export function calculateHoursPerWorkday(settings: IncomeSettings): number | nul
 
   return settings.weeklyHours / settings.workingDaysPerWeek;
 }
+
+/** Returns the net money earned for a given number of work hours, or null for invalid input. */
+export function calculateMoneyForHours(hours: number, settings: IncomeSettings): number | null {
+  if (!Number.isFinite(hours) || hours < 0) {
+    return null;
+  }
+
+  const hourlyRate = calculateHourlyRate(settings);
+  if (hourlyRate === null) {
+    return null;
+  }
+
+  const amount = hours * hourlyRate;
+  return Number.isFinite(amount) ? amount : null;
+}
+
+const FRIENDLY_STEPS = [1, 1.5, 2, 2.5, 3, 5, 7.5, 10] as const;
+
+/** Snaps a positive number to a clean human-friendly price milestone in log space. */
+function roundFriendlyPrice(value: number): number {
+  if (!Number.isFinite(value) || value <= 1) return 1;
+  const exponent = Math.floor(Math.log10(value));
+  const base = 10 ** exponent;
+  const normalized = value / base;
+  let best: number = FRIENDLY_STEPS[0];
+  let bestDistance = Number.POSITIVE_INFINITY;
+  for (const step of FRIENDLY_STEPS) {
+    const distance = Math.abs(Math.log(normalized / step));
+    if (distance < bestDistance) {
+      bestDistance = distance;
+      best = step;
+    }
+  }
+  return Math.max(1, Math.round(best * base));
+}
+
+/**
+ * Four friendly quick-price chips scaled to the user's pay (~1h, ~½ day, ~1 day, ~1 week).
+ * Deduplicated and kept strictly ascending when workdays or pay are unusual.
+ */
+export function quickPricePresets(settings: IncomeSettings): readonly number[] {
+  const hourly = calculateHourlyRate(settings);
+  const hoursPerDay = calculateHoursPerWorkday(settings);
+  if (hourly === null || hoursPerDay === null) return [15, 50, 150, 500];
+
+  const anchors = [
+    hourly,
+    hourly * Math.max(2, hoursPerDay / 2),
+    hourly * hoursPerDay,
+    hourly * settings.weeklyHours,
+  ];
+  const unique: number[] = [];
+  for (const anchor of anchors) {
+    let candidate = roundFriendlyPrice(anchor);
+    const previous = unique.at(-1);
+    if (previous !== undefined && candidate <= previous) {
+      candidate = roundFriendlyPrice(previous * 2.5);
+    }
+    if (previous === undefined || candidate > previous) {
+      unique.push(candidate);
+    }
+  }
+  return unique;
+}

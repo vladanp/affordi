@@ -26,9 +26,12 @@
   justify-self: start;
 }
 
-.topbar > .settings-button {
+.topbar > .topbar-actions {
   grid-column: 3;
+  display: inline-flex;
+  align-items: center;
   justify-self: end;
+  gap: 0.4rem;
 }
 
 .page-nav {
@@ -111,20 +114,23 @@
   padding: 0;
 }
 
-.hide-amounts-button {
+.hide-amounts-button,
+.swap-mode-button {
   border-radius: var(--radius-field);
   background: var(--color-sunken);
   border-color: transparent;
   box-shadow: none;
 }
 
-.hide-amounts-button[data-active] {
+.hide-amounts-button[data-active],
+.swap-mode-button[data-active] {
   background: var(--color-primary);
   color: var(--color-on-primary);
 }
 
 @media (hover: hover) {
-  .hide-amounts-button[data-active]:hover {
+  .hide-amounts-button[data-active]:hover,
+  .swap-mode-button[data-active]:hover {
     border-color: transparent;
     background: color-mix(in oklab, var(--color-primary) 86%, var(--color-page));
     color: var(--color-on-primary);
@@ -133,6 +139,13 @@
 
 .page h1 {
   font-size: clamp(1.875rem, 6vw, 2.75rem);
+}
+
+.calculator-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
 }
 
 /* Studio layout: clean vertical flow on mobile, 2-column entry/result stage on desktop */
@@ -146,6 +159,19 @@
 .calculator-entry {
   display: grid;
   gap: 1rem;
+}
+
+.calculator-rate-pill {
+  justify-self: start;
+  margin: 0;
+  border: 1px solid var(--color-line);
+  border-radius: 999px;
+  background: var(--color-surface);
+  padding: 0.35rem 0.85rem;
+  color: var(--color-muted);
+  font-size: 0.875rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
 }
 
 .price-field {

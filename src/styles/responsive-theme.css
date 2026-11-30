@@ -183,7 +183,8 @@
   .input-with-prefix,
   .segmented,
   .stat-card,
-  .allocation-card,
+  .ended-costs-disclosure,
+  .calculator-rate-pill,
   .bills-chart-disclosure {
     border: 1px solid CanvasText;
   }

@@ -4,8 +4,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 
 import type { Bill } from '../domain/bills';
 import type { FixedCost } from '../domain/fixedCosts';
+import { createTranslator } from '../domain/i18n';
 import type { AffordiSettings } from '../domain/storage';
 import { Earnings } from './Earnings';
+import { HideAmountsButton } from './HiddenAmount';
 
 const settings: AffordiSettings = {
   netIncome: 3_000,
@@ -34,13 +36,16 @@ function EarningsPage({
   initial = settings,
 }: EarningsPageProps) {
   const [current, setCurrent] = useState(initial);
+  const copy = createTranslator(current.language);
   return (
-    <Earnings
-      bills={bills}
-      fixedCosts={fixedCosts}
-      onHideAmountsChange={(hideAmounts) => setCurrent({ ...current, hideAmounts })}
-      settings={current}
-    />
+    <>
+      <HideAmountsButton
+        copy={copy}
+        hidden={current.hideAmounts}
+        onChange={(hideAmounts) => setCurrent({ ...current, hideAmounts })}
+      />
+      <Earnings bills={bills} fixedCosts={fixedCosts} settings={current} />
+    </>
   );
 }
 
@@ -170,14 +175,17 @@ describe('Earnings', () => {
       '€1,960.22 of €2,500.00',
     );
     expect(screen.getByText('78% of this month’s fixed costs covered')).toBeInTheDocument();
+    expect(fixedCostsCard()).toHaveTextContent('Covered by October 27');
     fireEvent.click(screen.getByRole('button', { name: 'Hide amounts' }));
     expect(fixedCostsCard()?.querySelector('.live-amount')).toHaveTextContent('••••Hidden');
     expect(fixedCostsCard()).toHaveTextContent('78%');
+    expect(fixedCostsCard()).toHaveTextContent('Covered by October 27');
     first.unmount();
 
     const second = render(<EarningsPage fixedCosts={[rent(1_000)]} />);
     expect(fixedCostsCard()?.querySelector('.live-amount')).toHaveTextContent(/^€1,000\.00$/);
     expect(screen.getByText('100% of this month’s fixed costs covered')).toBeInTheDocument();
+    expect(fixedCostsCard()).toHaveTextContent('Covered on October 12');
     second.unmount();
 
     render(<EarningsPage fixedCosts={[{ ...rent(500), lastPayment: '2026-09' }]} />);

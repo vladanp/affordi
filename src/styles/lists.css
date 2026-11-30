@@ -167,3 +167,46 @@
 .month-year .select-wrap select {
   padding-inline-end: 2.25rem;
 }
+
+.bills-chart-disclosure,
+.ended-costs-disclosure {
+  margin-top: 0.75rem;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  overflow: hidden;
+  box-shadow: var(--shadow-card);
+}
+
+.ended-costs-disclosure > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-block-size: 3rem;
+  padding: 0.7rem 1.2rem;
+  color: var(--color-muted);
+  font-size: 0.875rem;
+  font-weight: 650;
+  cursor: pointer;
+  list-style: none;
+  transition: background-color 140ms ease;
+}
+
+.ended-costs-disclosure > summary::-webkit-details-marker {
+  display: none;
+}
+
+@media (hover: hover) {
+  .ended-costs-disclosure > summary:hover {
+    background: var(--color-sunken);
+  }
+}
+
+.ended-costs-disclosure > .item-list {
+  margin-top: 0;
+  border: 0;
+  border-top: 1px solid var(--color-line);
+  border-radius: 0;
+  box-shadow: none;
+}

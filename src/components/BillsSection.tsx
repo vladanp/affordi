@@ -6,7 +6,14 @@ import {
   type KeyboardEvent,
 } from 'react';
 import { flushSync } from 'react-dom';
-import { BarChart3, ChevronDown, ChevronLeft, ChevronRight, Pencil } from 'lucide-react';
+import {
+  BarChart3,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  CornerDownLeft,
+  Pencil,
+} from 'lucide-react';
 
 import {
   billAmount,
@@ -16,6 +23,7 @@ import {
   billStats,
   MAX_BILLS,
   missedLastMonth,
+  previousBillAmount,
   summarizeBills,
   withBillAmount,
   withoutBillAmount,
@@ -139,7 +147,84 @@ function useBillDraft(
     if (value.trim() === '') onChange(withoutBillAmount(bill, month));
     else if (amount !== null && amount >= 0) onChange(withBillAmount(bill, month, amount));
   }
-  return { draft, error, commit, updateDraft, setEditing };
+  return { draft, error, commit, updateDraft, setEditing, shown };
+}
+
+interface BillAmountInputProps {
+  bill: Bill;
+  copy: Translator;
+  describedBy: string;
+  draft: string;
+  error: boolean;
+  hidden: boolean;
+  id: string;
+  onBlur: () => void;
+  onChange: (value: string) => void;
+  onFocus: () => void;
+  previous: number | null;
+  settings: AffordiSettings;
+  shown: (amount: number) => string;
+}
+
+function BillAmountInput({
+  bill,
+  copy,
+  describedBy,
+  draft,
+  error,
+  hidden,
+  id,
+  onBlur,
+  onChange,
+  onFocus,
+  previous,
+  settings,
+  shown,
+}: BillAmountInputProps) {
+  const canRepeat = previous !== null && draft.trim() === '';
+  const repeatLabel =
+    previous === null
+      ? undefined
+      : copy.t('bills.repeatPrevious', {
+          amount: formatCurrency(previous, settings.currency, copy.locale),
+          name: bill.name,
+        });
+
+  return (
+    <span className="input-with-prefix bill-row-input">
+      <span aria-hidden="true" className="input-prefix">
+        {getCurrencySymbol(settings.currency, copy.locale)}
+      </span>
+      <input
+        aria-describedby={describedBy === '' ? undefined : describedBy}
+        aria-invalid={error}
+        autoComplete="off"
+        data-masked={hidden}
+        enterKeyHint="next"
+        id={id}
+        inputMode="decimal"
+        onBlur={onBlur}
+        onChange={(event) => onChange(event.target.value)}
+        onFocus={onFocus}
+        onKeyDown={moveToNextAmount}
+        placeholder={canRepeat ? shown(previous) : copy.t('bills.amountLabel')}
+        spellCheck={false}
+        type="text"
+        value={draft}
+      />
+      {canRepeat && (
+        <button
+          aria-label={repeatLabel}
+          className="bill-repeat-button"
+          onClick={() => onChange(shown(previous))}
+          title={repeatLabel}
+          type="button"
+        >
+          <CornerDownLeft aria-hidden="true" size={14} strokeWidth={2.25} />
+        </button>
+      )}
+    </span>
+  );
 }
 
 function BillAmountRow({
@@ -154,13 +239,14 @@ function BillAmountRow({
   onEdit,
   settings,
 }: BillAmountRowProps) {
-  const { draft, error, commit, updateDraft, setEditing } = useBillDraft(
+  const { draft, error, commit, updateDraft, setEditing, shown } = useBillDraft(
     bill,
     month,
     settings,
     onChange,
   );
   const saved = billAmount(bill, month);
+  const previous = saved === null && !hidden ? previousBillAmount(bill, month) : null;
   const id = `bill-amount-${bill.id}`;
   const note = averageNote(billStats(bill, now), saved, hidden, settings, copy);
   const describedBy = [note.text === '' ? '' : `${id}-note`, error ? `${id}-error` : '']
@@ -181,28 +267,21 @@ function BillAmountRow({
       >
         <Pencil aria-hidden="true" size={15} strokeWidth={2} />
       </button>
-      <span className="input-with-prefix bill-row-input">
-        <span aria-hidden="true" className="input-prefix">
-          {getCurrencySymbol(settings.currency, copy.locale)}
-        </span>
-        <input
-          aria-describedby={describedBy === '' ? undefined : describedBy}
-          aria-invalid={error}
-          autoComplete="off"
-          data-masked={hidden}
-          enterKeyHint="next"
-          id={id}
-          inputMode="decimal"
-          onBlur={commit}
-          onChange={(event) => updateDraft(event.target.value)}
-          onFocus={() => setEditing(true)}
-          onKeyDown={moveToNextAmount}
-          placeholder={copy.t('bills.amountLabel')}
-          spellCheck={false}
-          type="text"
-          value={draft}
-        />
-      </span>
+      <BillAmountInput
+        bill={bill}
+        copy={copy}
+        describedBy={describedBy}
+        draft={draft}
+        error={error}
+        hidden={hidden}
+        id={id}
+        onBlur={commit}
+        onChange={updateDraft}
+        onFocus={() => setEditing(true)}
+        previous={previous}
+        settings={settings}
+        shown={shown}
+      />
       <span
         className="bill-row-note"
         data-trend={note.trend ?? undefined}
@@ -296,6 +375,47 @@ interface BillMonthProps {
   totals: readonly MonthTotal[];
 }
 
+interface BillMonthTotalProps {
+  billsCount: number;
+  copy: Translator;
+  enteredCount: number;
+  hidden: boolean;
+  settings: AffordiSettings;
+  total: number | null;
+}
+
+function BillMonthTotal({
+  billsCount,
+  copy,
+  enteredCount,
+  hidden,
+  settings,
+  total,
+}: BillMonthTotalProps) {
+  return (
+    <p className="bill-month-total" data-empty={total === null || undefined}>
+      {total === null ? (
+        copy.t('bills.noAmounts')
+      ) : (
+        <>
+          <span className="bill-month-total-label">
+            <span>{copy.t('bills.total')}</span>
+            {enteredCount < billsCount && (
+              <>
+                {' '}
+                <span className="bill-entered-count">
+                  {copy.t('bills.enteredCount', { entered: enteredCount, total: billsCount })}
+                </span>
+              </>
+            )}
+          </span>{' '}
+          <Money copy={copy} hidden={hidden} settings={settings} value={total} />
+        </>
+      )}
+    </p>
+  );
+}
+
 /** The bills of one month, entered together and added up, with the month's own controls. */
 function BillMonth({
   bills,
@@ -316,6 +436,7 @@ function BillMonth({
   const current = totals[index]!;
   const first = index === 0;
   const last = index === totals.length - 1;
+  const enteredCount = bills.filter((bill) => billAmount(bill, current.month) !== null).length;
   return (
     <div className="bill-month">
       <div className="bill-month-head">
@@ -357,16 +478,14 @@ function BillMonth({
           />
         ))}
       </ul>
-      <p className="bill-month-total" data-empty={current.total === null || undefined}>
-        {current.total === null ? (
-          copy.t('bills.noAmounts')
-        ) : (
-          <>
-            <span>{copy.t('bills.total')}</span>{' '}
-            <Money copy={copy} hidden={hidden} settings={settings} value={current.total} />
-          </>
-        )}
-      </p>
+      <BillMonthTotal
+        billsCount={bills.length}
+        copy={copy}
+        enteredCount={enteredCount}
+        hidden={hidden}
+        settings={settings}
+        total={current.total}
+      />
       {missed !== null && <MissedNote copy={copy} missed={missed} onEnter={onEnterMissed} />}
     </div>
   );

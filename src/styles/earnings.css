@@ -68,6 +68,21 @@
   translate: -50% -50%;
 }
 
+/* Compact secondary stat row for 24-hour equivalent so primary cards sit above the fold. */
+.earnings-today-compact {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.35rem 1rem;
+  padding-block: 0.85rem;
+}
+
+.earnings-today-compact .stat-amount {
+  font-size: clamp(1.25rem, 4.5vw, 1.5rem);
+  letter-spacing: -0.02em;
+}
+
 /* Carded Average pay rates matrix */
 .breakdown-card {
   margin-top: 1.25rem;

@@ -4,6 +4,7 @@ import {
   isWorkSchedule,
   minutesLeft,
   monthWorkProgress,
+  monthWorkTargetDate,
   msSinceMidnight,
   parseTimeInput,
   scheduleFromWeeklyHours,
@@ -284,5 +285,16 @@ describe('overnight, unpaid and variable shifts', () => {
     });
     // Sunday has no overnight tail from Saturday, so it stays a day off.
     expect(workProgress(fridayNight, new Date(2026, 9, 25, 10)).state).toBe('off');
+  });
+
+  it('finds the calendar date when a fraction of the month’s scheduled work is reached', () => {
+    expect(monthWorkTargetDate(officeHours, 0, wednesday(12))).toBeNull();
+    expect(monthWorkTargetDate(officeHours, 1.1, wednesday(12))).toBeNull();
+    // October 2026 has 22 weekdays; half is 11 weekdays -> October 15 at 5:00 PM.
+    const half = monthWorkTargetDate(officeHours, 0.5, wednesday(12));
+    expect(half?.getMonth()).toBe(9);
+    expect(half?.getDate()).toBe(15);
+    const full = monthWorkTargetDate(officeHours, 1, wednesday(12));
+    expect(full?.getDate()).toBe(30);
   });
 });

@@ -223,6 +223,23 @@ const italian: Catalog = {
   'calculator.savedAsFixedCost': 'Salvato in Mensile',
   'earnings.viewMonthly': 'Vedi spese mensili',
   'monthly.allocation': 'Ripartizione del reddito mensile',
+  'calculator.swapToTime': 'Ore in denaro',
+  'calculator.swapToPrice': 'Prezzo in tempo',
+  'calculator.timeTitle': 'Quanto vale il tuo tempo?',
+  'calculator.hoursUnit': 'h',
+  'calculator.hoursDescription': 'Ore di lavoro.',
+  'calculator.hoursError': 'Inserisci 0 o più ore.',
+  'calculator.clearHours': 'Cancella ore',
+  'calculator.hourlyRate': '{{rate}} / h',
+  'earnings.coveredBy': 'Coperto entro il {{date}}',
+  'earnings.coveredOn': 'Coperto il {{date}}',
+  'monthly.totalYearly': 'Ogni anno',
+  'monthly.leftYearly': 'Resta ogni anno',
+  'monthly.shortYearly': 'Manca ogni anno',
+  'monthly.periodToggle': 'Periodo di riepilogo',
+  'bills.repeatPrevious': 'Usa {{amount}} per {{name}}',
+  'bills.enteredCount': '{{entered}} di {{total}}',
+  'fixedCosts.endedGroup': 'Terminate ({{count}})',
 };
 
 export default italian;

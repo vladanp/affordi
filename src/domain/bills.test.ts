@@ -9,6 +9,7 @@ import {
   loadBills,
   missedLastMonth,
   monthlyBillTotals,
+  previousBillAmount,
   saveBills,
   summarizeBills,
   withBillAmount,
@@ -180,5 +181,11 @@ describe('forgotten amounts', () => {
     // In October, last month is September, and the bills paid in August have amounts for it.
     expect(missedLastMonth([electricity, water], october)).toBeNull();
     expect(missedLastMonth([], november)).toBeNull();
+  });
+
+  it('finds the latest prior amount strictly before a given month', () => {
+    expect(previousBillAmount(electricity, '2026-10')).toBe(80);
+    expect(previousBillAmount(electricity, '2026-08')).toBe(120);
+    expect(previousBillAmount(electricity, '2025-10')).toBeNull();
   });
 });

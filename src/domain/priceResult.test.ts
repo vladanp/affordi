@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { describeAnnouncement, describeResult } from './priceResult';
+import { describeAnnouncement, describeResult, describeTimeResult } from './priceResult';
 import type { AffordiSettings } from './storage';
 
 const settings: AffordiSettings = {
@@ -53,5 +53,17 @@ describe('describeResult', () => {
     expect(describeAnnouncement(workday!)).toBe(
       '€4.50 every workday is 16 minutes of work. Over a year: 68 hours. 3% of your monthly take home pay',
     );
+  });
+});
+
+describe('describeTimeResult', () => {
+  it('converts work hours into net money earned and share of pay', () => {
+    expect(describeTimeResult(null, settings)).toBeNull();
+    expect(describeTimeResult(-2, settings)).toBeNull();
+    const halfDay = describeTimeResult(4, settings);
+    expect(halfDay?.formattedAmount).toBe('€69.23');
+    expect(halfDay?.share).toBe('2% of your monthly take home pay');
+    const disposable = describeTimeResult(8, settings, true);
+    expect(disposable?.share).toBe('5% of your monthly pay left after costs');
   });
 });

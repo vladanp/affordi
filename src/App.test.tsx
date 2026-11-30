@@ -719,12 +719,14 @@ describe('App', () => {
     });
   });
 
-  it('fills quick price chips and saves recurring prices directly as fixed costs', () => {
+  it('fills income-scaled quick price chips, shows live rate, supports reverse time mode, and saves recurring prices as fixed costs', () => {
     localStorage.setItem('affordi.settings.v1', savedSettings);
     render(<App />);
 
-    fireEvent.click(screen.getByRole('button', { name: '€50' }));
-    expect(screen.getByRole('textbox', { name: 'How much does it cost?' })).toHaveValue('50');
+    expect(screen.getByText('€17.31 / h')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '€75' }));
+    expect(screen.getByRole('textbox', { name: 'How much does it cost?' })).toHaveValue('75');
+    expect(screen.queryByText('€17.31 / h')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Save as fixed cost' })).not.toBeInTheDocument();
 
     fireEvent.change(screen.getByRole('combobox', { name: 'How often you pay' }), {
@@ -734,7 +736,7 @@ describe('App', () => {
     fireEvent.click(saveButton);
 
     const dialog = within(screen.getByRole('dialog', { name: 'Add a fixed cost' }));
-    expect(dialog.getByRole('textbox', { name: 'Amount each month' })).toHaveValue('50');
+    expect(dialog.getByRole('textbox', { name: 'Amount each month' })).toHaveValue('75');
     fireEvent.change(dialog.getByRole('textbox', { name: 'Name' }), {
       target: { value: 'Gym' },
     });
@@ -743,14 +745,14 @@ describe('App', () => {
     expect(screen.getByRole('button', { name: 'Saved to Monthly' })).toBeInTheDocument();
     expect(
       JSON.parse(localStorage.getItem('affordi.fixedCosts.v1') ?? '{}').fixedCosts,
-    ).toMatchObject([{ name: 'Gym', amount: 50 }]);
+    ).toMatchObject([{ name: 'Gym', amount: 75 }]);
 
     fireEvent.change(screen.getByRole('combobox', { name: 'How often you pay' }), {
       target: { value: 'yearly' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Save as fixed cost' }));
     const yearlyDialog = within(screen.getByRole('dialog', { name: 'Add a fixed cost' }));
-    expect(yearlyDialog.getByRole('textbox', { name: 'Amount each year' })).toHaveValue('50');
+    expect(yearlyDialog.getByRole('textbox', { name: 'Amount each year' })).toHaveValue('75');
     fireEvent.change(yearlyDialog.getByRole('textbox', { name: 'Name' }), {
       target: { value: 'Domain' },
     });
@@ -758,9 +760,19 @@ describe('App', () => {
     expect(
       JSON.parse(localStorage.getItem('affordi.fixedCosts.v1') ?? '{}').fixedCosts,
     ).toMatchObject([
-      { name: 'Gym', amount: 50 },
-      { name: 'Domain', amount: 50, frequency: 'yearly' },
+      { name: 'Gym', amount: 75 },
+      { name: 'Domain', amount: 75, frequency: 'yearly' },
     ]);
+
+    // Switch to reverse mode (hours -> money) and verify quick hour chip calculation and masking.
+    fireEvent.click(screen.getByRole('button', { name: 'Hours to money' }));
+    expect(screen.getByRole('heading', { name: 'What is your time worth?' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '4h' }));
+    expect(screen.getByText('€69.23')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Hide amounts' }));
+    expect(screen.queryByText('€69.23')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Price to time' }));
+    expect(screen.getByRole('heading', { name: 'How much does it cost?' })).toBeInTheDocument();
   });
 
   it('keeps unsaved edits and returns focus after declining a reset', () => {

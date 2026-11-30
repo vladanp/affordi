@@ -219,6 +219,23 @@ const serbian: Catalog = {
   'calculator.savedAsFixedCost': 'Sačuvano u Mesečno',
   'earnings.viewMonthly': 'Pogledaj mesečne troškove',
   'monthly.allocation': 'Raspodela mesečnog prihoda',
+  'calculator.swapToTime': 'Sati u novac',
+  'calculator.swapToPrice': 'Cena u vreme',
+  'calculator.timeTitle': 'Koliko vredi vaše vreme?',
+  'calculator.hoursUnit': 'č',
+  'calculator.hoursDescription': 'Sati rada.',
+  'calculator.hoursError': 'Unesite 0 ili više sati.',
+  'calculator.clearHours': 'Obriši sate',
+  'calculator.hourlyRate': '{{rate}} / č',
+  'earnings.coveredBy': 'Pokriveno do {{date}}',
+  'earnings.coveredOn': 'Pokriveno {{date}}',
+  'monthly.totalYearly': 'Godišnje',
+  'monthly.leftYearly': 'Ostaje godišnje',
+  'monthly.shortYearly': 'Nedostaje godišnje',
+  'monthly.periodToggle': 'Period pregleda',
+  'bills.repeatPrevious': 'Unesi {{amount}} za {{name}}',
+  'bills.enteredCount': '{{entered}} od {{total}}',
+  'fixedCosts.endedGroup': 'Završeno ({{count}})',
 };
 
 export default serbian;
