@@ -776,4 +776,48 @@ describe('Monthly bills', () => {
     expect(monthTotal()).toBe('Total €121.00');
     expect(screen.queryByRole('button', { name: /Use €30\.00/ })).not.toBeInTheDocument();
   });
+
+  it('holds and releases the section height floor when switching mobile sections while scrolled', () => {
+    render(<MonthlyPage initialBills={[electricity, water]} />);
+    const sections = document.querySelector<HTMLElement>('.monthly-sections')!;
+    let currentScrollY = 420;
+    let sectionsTop = 220;
+    const scrollTo = vi.fn((options?: ScrollToOptions) => {
+      if (typeof options?.top === 'number') currentScrollY = options.top;
+    });
+    vi.spyOn(window, 'scrollY', 'get').mockImplementation(() => currentScrollY);
+    vi.spyOn(window, 'innerHeight', 'get').mockReturnValue(844);
+    vi.spyOn(window, 'scrollTo').mockImplementation(scrollTo as typeof window.scrollTo);
+    vi.spyOn(sections, 'getBoundingClientRect').mockImplementation(
+      () => new DOMRect(0, sectionsTop, 360, 400),
+    );
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Fixed costs' }));
+    expect(sections.style.minBlockSize).toBe('624px');
+
+    // Scrolling upward shrinks the temporary floor in lockstep.
+    currentScrollY = 200;
+    sectionsTop = 440;
+    fireEvent.scroll(window);
+    expect(sections.style.minBlockSize).toBe('404px');
+
+    // Reaching the top releases the floor completely.
+    currentScrollY = 0;
+    sectionsTop = 640;
+    fireEvent.scroll(window);
+    expect(sections.style.minBlockSize).toBe('');
+
+    // Resizing to desktop also clears an active floor.
+    currentScrollY = 420;
+    sectionsTop = 220;
+    fireEvent.click(screen.getByRole('radio', { name: 'Bills (2)' }));
+    expect(sections.style.minBlockSize).toBe('624px');
+    vi.stubGlobal('matchMedia', () => ({ matches: true }) as MediaQueryList);
+    try {
+      fireEvent.resize(window);
+      expect(sections.style.minBlockSize).toBe('');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 });

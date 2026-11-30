@@ -118,7 +118,7 @@ function BillsDataTable({ charted, copy, currency, hidden, totals }: BillsDataTa
       </summary>
       <div className="chart-table-scroll">
         <table>
-          <caption>{copy.t('bills.chartTitle')}</caption>
+          <caption className="visually-hidden">{copy.t('bills.chartTitle')}</caption>
           <thead>
             <tr>
               <th scope="col">{copy.t('fixedCosts.month')}</th>
@@ -196,8 +196,10 @@ export function BillsChart({
 
   /** Only a pressed pointer drags the selection, while hover updates only the passive readout. */
   function dragFromPointer(event: PointerEvent<HTMLDivElement>) {
-    const pointerIndex = indexFromPointer(event);
-    if (pointerIndex !== null) setHovered(pointerIndex);
+    if (event.pointerType !== 'touch') {
+      const pointerIndex = indexFromPointer(event);
+      if (pointerIndex !== null) setHovered(pointerIndex);
+    }
     const start = pointerStart.current;
     if (event.buttons !== 1 || start === null) return;
     if (Math.abs(event.clientY - start.y) > 10) pointerStart.current = null;
