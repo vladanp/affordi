@@ -18,10 +18,11 @@ export async function completeSetup(page: Page) {
   await expect(page.getByRole('heading', { name: 'Turn prices into working time' })).toBeVisible();
   await page.getByLabel('Take home income').fill('3000');
   await page.getByRole('combobox', { name: 'Pay frequency' }).selectOption('monthly');
+  await page.getByRole('radio', { name: 'EUR' }).check();
+  await page.getByRole('button', { name: 'Continue' }).click();
   await page.getByLabel('Work starts').fill('09:00');
   await page.getByLabel('Work ends').fill('17:00');
   await expect(page.getByRole('checkbox', { checked: true })).toHaveCount(5);
-  await page.getByRole('radio', { name: 'EUR' }).check();
   await page.getByRole('button', { name: 'Start calculating' }).click();
   await expect(page.getByRole('heading', { name: 'How much does it cost?' })).toBeVisible();
 }

@@ -17,6 +17,11 @@
       "matchPackageNames": ["@playwright/test", "mcr.microsoft.com/playwright"],
       "groupName": "Playwright browser runtime",
       "minimumReleaseAge": "7 days"
+    },
+    {
+      "matchPackageNames": ["vite-plus", "vite", "@vitest/coverage-v8"],
+      "groupName": "Vite+ toolchain",
+      "minimumReleaseAge": "7 days"
     }
   ]
 }

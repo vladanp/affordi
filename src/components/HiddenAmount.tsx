@@ -24,15 +24,17 @@ export function HideAmountsButton({ copy, hidden, onChange }: HideAmountsButtonP
   return (
     <button
       aria-label={label}
-      className="pill-button round-button"
+      aria-pressed={hidden}
+      className="pill-button round-button hide-amounts-button"
+      data-active={hidden || undefined}
       onClick={() => onChange(!hidden)}
       title={label}
       type="button"
     >
       {hidden ? (
-        <Eye aria-hidden="true" size={20} strokeWidth={1.75} />
+        <Eye aria-hidden="true" size={18} strokeWidth={2} />
       ) : (
-        <EyeOff aria-hidden="true" size={20} strokeWidth={1.75} />
+        <EyeOff aria-hidden="true" size={18} strokeWidth={2} />
       )}
     </button>
   );

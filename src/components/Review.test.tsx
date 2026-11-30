@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, within, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { App } from '../App';
 import { createBackup } from '../domain/backup';
 import { createTranslator } from '../domain/i18n';
@@ -192,7 +192,7 @@ describe('review interaction regressions', () => {
       release();
     });
     expect(loadSettings()).toBeNull();
-    expect(screen.getByRole('button', { name: 'Start calculating' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Continue' })).toBeInTheDocument();
   });
   it('keeps visit-only edits and retries all unsaved records when storage recovers', async () => {
     render(<App />);
@@ -200,6 +200,7 @@ describe('review interaction regressions', () => {
       throw new Error('Quota exceeded');
     });
     fireEvent.change(screen.getByLabelText('Take home income'), { target: { value: '3000' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
     fireEvent.click(screen.getByRole('button', { name: 'Start calculating' }));
     openSettings();
     fireEvent.change(screen.getByLabelText('Take home income'), { target: { value: '4000' } });
@@ -283,7 +284,7 @@ describe('review interaction regressions', () => {
     await act(async () => {
       window.dispatchEvent(new StorageEvent('storage', { key: null }));
     });
-    expect(screen.getByRole('button', { name: 'Start calculating' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Continue' })).toBeInTheDocument();
   });
   it('supports disposable pay mode, announces no-disposable state, and resets when costs disappear', async () => {
     vi.useFakeTimers();
@@ -350,6 +351,7 @@ describe('review interaction regressions', () => {
   it('validates unpaid break minutes on its own field and clears the error once fixed', () => {
     render(<App />);
     fireEvent.change(screen.getByLabelText('Take home income'), { target: { value: '3000' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
     const breakField = screen.getByLabelText('Unpaid break (minutes)');
     fireEvent.change(breakField, { target: { value: '480' } });
     fireEvent.click(screen.getByRole('button', { name: 'Start calculating' }));
@@ -375,11 +377,12 @@ describe('review interaction regressions', () => {
     expect(loadSettings()).not.toBeNull();
     await act(async () => release());
     expect(loadSettings()).toBeNull();
-    expect(screen.getByRole('button', { name: 'Start calculating' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Continue' })).toBeInTheDocument();
   });
   it('saves a paid overnight schedule and custom weekday hours', () => {
     render(<App />);
     fireEvent.change(screen.getByLabelText('Take home income'), { target: { value: '3000' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
     fireEvent.change(screen.getByLabelText('Work starts'), { target: { value: '22:00' } });
     fireEvent.change(screen.getByLabelText('Work ends'), { target: { value: '06:00' } });
     fireEvent.change(screen.getByLabelText('Unpaid break (minutes)'), { target: { value: '30' } });
@@ -399,6 +402,7 @@ describe('custom schedule setup', () => {
   it('copies uniform edits into day controls and validates the visible overrides', () => {
     render(<App />);
     fireEvent.change(screen.getByLabelText('Take home income'), { target: { value: '3000' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
     for (const day of ['Tuesday', 'Wednesday', 'Thursday', 'Friday'])
       fireEvent.click(screen.getByRole('checkbox', { name: day }));
     fireEvent.change(screen.getByLabelText('Work starts'), { target: { value: '22:00' } });

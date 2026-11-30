@@ -1,4 +1,5 @@
-import { useRef, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
+import { useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
+import { ChevronDown } from 'lucide-react';
 
 import { billAmount, type Bill, type BillsSummary } from '../domain/bills';
 import type { Translator } from '../domain/i18n';
@@ -41,10 +42,114 @@ interface BillsChartProps {
   summary: BillsSummary;
 }
 
+interface ChartedBill {
+  bill: Bill;
+  index: number;
+}
+
+interface BillsChartHeaderProps {
+  activeMonth: BillsSummary['totals'][number] | undefined;
+  average: number;
+  copy: Translator;
+  currency: CurrencyCode;
+  hidden: boolean;
+}
+
+function BillsChartHeader({ activeMonth, average, copy, currency, hidden }: BillsChartHeaderProps) {
+  const [averageBefore = '', averageAfter = ''] = copy
+    .t('bills.chartAverage', { amount: '\u0000' })
+    .split('\u0000');
+
+  return (
+    <div className="bills-chart-head">
+      {activeMonth !== undefined && (
+        <p className="bills-chart-readout">
+          <span className="bills-readout-month">
+            {copy.month(monthDate(activeMonth.month), true)}
+          </span>
+          <span className="bills-readout-value">
+            {activeMonth.total === null ? (
+              '–'
+            ) : hidden ? (
+              <HiddenAmount copy={copy} />
+            ) : (
+              formatCurrency(activeMonth.total, currency, copy.locale)
+            )}
+          </span>
+        </p>
+      )}
+      <p className="bills-chart-key">
+        <span aria-hidden="true" className="bills-average-key" />
+        {hidden ? (
+          <>
+            {averageBefore}
+            <HiddenAmount copy={copy} />
+            {averageAfter}
+          </>
+        ) : (
+          copy.t('bills.chartAverage', {
+            amount: formatCurrency(average, currency, copy.locale),
+          })
+        )}
+      </p>
+    </div>
+  );
+}
+
+interface BillsDataTableProps {
+  charted: readonly ChartedBill[];
+  copy: Translator;
+  currency: CurrencyCode;
+  hidden: boolean;
+  totals: BillsSummary['totals'];
+}
+
+function BillsDataTable({ charted, copy, currency, hidden, totals }: BillsDataTableProps) {
+  const tableAmount = (value: number | null) => {
+    if (value === null) return '–';
+    return hidden ? copy.t('earnings.hiddenAmount') : formatCurrency(value, currency, copy.locale);
+  };
+
+  return (
+    <details className="chart-data">
+      <summary>
+        <span>{copy.t('bills.data')}</span>
+        <ChevronDown aria-hidden="true" className="disclosure-chevron" size={16} strokeWidth={2} />
+      </summary>
+      <div className="chart-table-scroll">
+        <table>
+          <caption>{copy.t('bills.chartTitle')}</caption>
+          <thead>
+            <tr>
+              <th scope="col">{copy.t('fixedCosts.month')}</th>
+              {charted.map(({ bill }) => (
+                <th key={bill.id} scope="col">
+                  {bill.name}
+                </th>
+              ))}
+              <th scope="col">{copy.t('bills.total')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {totals.map((month) => (
+              <tr key={month.month}>
+                <th scope="row">{copy.month(monthDate(month.month), true)}</th>
+                {charted.map(({ bill }) => (
+                  <td key={bill.id}>{tableAmount(billAmount(bill, month.month))}</td>
+                ))}
+                <td>{tableAmount(month.total)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </details>
+  );
+}
+
 /**
  * Bills per month over the last year as columns, each bill a color stacked in the order they
- * were added, with the average as a hairline. It picks the month whose amounts show below: a
- * tap, a drag, or the arrow keys move the selection.
+ * were added, with the average as a hairline and a live readout of the focused or selected month.
  */
 export function BillsChart({
   bills,
@@ -57,16 +162,9 @@ export function BillsChart({
   summary,
 }: BillsChartProps) {
   const pointerStart = useRef<{ x: number; y: number } | null>(null);
+  const [hovered, setHovered] = useState<number | null>(null);
   const { average, totals } = summary;
   const scale = Math.max(average, ...totals.map((month) => month.total ?? 0)) || 1;
-  const [averageBefore = '', averageAfter = ''] = copy
-    .t('bills.chartAverage', { amount: '\u0000' })
-    .split('\u0000');
-  const longMonth = (value: string) => copy.month(monthDate(value), true);
-  const tableAmount = (value: number | null) => {
-    if (value === null) return '–';
-    return hidden ? copy.t('earnings.hiddenAmount') : formatCurrency(value, currency, copy.locale);
-  };
   // The bills with an amount in the chart. Once there are two, the key names them, and those past
   // the last color together.
   const charted = bills.flatMap((bill, index) =>
@@ -75,18 +173,31 @@ export function BillsChart({
   const named = charted.length > 1 ? charted.filter(({ index }) => index < BILL_COLORS) : [];
   const others = charted.length > 1 && charted.length > named.length;
 
+  const activeIndex = hovered ?? Math.min(Math.max(selected, 0), totals.length - 1);
+  const activeMonth = totals[activeIndex];
+
   function select(index: number) {
     onSelect(Math.min(Math.max(index, 0), totals.length - 1));
   }
 
-  function selectFromPointer(event: PointerEvent<HTMLDivElement>) {
+  function indexFromPointer(event: PointerEvent<HTMLDivElement>): number | null {
     const box = event.currentTarget.getBoundingClientRect();
-    if (box.width <= 0) return;
-    select(Math.floor(((event.clientX - box.left) / box.width) * totals.length));
+    if (box.width <= 0) return null;
+    return Math.min(
+      Math.max(Math.floor(((event.clientX - box.left) / box.width) * totals.length), 0),
+      totals.length - 1,
+    );
   }
 
-  /** Only a pressed pointer drags the selection, so hovering does not change the month. */
+  function selectFromPointer(event: PointerEvent<HTMLDivElement>) {
+    const next = indexFromPointer(event);
+    if (next !== null) select(next);
+  }
+
+  /** Only a pressed pointer drags the selection, while hover updates only the passive readout. */
   function dragFromPointer(event: PointerEvent<HTMLDivElement>) {
+    const pointerIndex = indexFromPointer(event);
+    if (pointerIndex !== null) setHovered(pointerIndex);
     const start = pointerStart.current;
     if (event.buttons !== 1 || start === null) return;
     if (Math.abs(event.clientY - start.y) > 10) pointerStart.current = null;
@@ -107,24 +218,14 @@ export function BillsChart({
   }
 
   return (
-    <div className="stat-card bills-chart-card">
-      <div className="bills-chart-head">
-        <p className="stat-label">{copy.t('bills.chartTitle')}</p>
-        <p className="bills-chart-key">
-          <span aria-hidden="true" className="bills-average-key" />
-          {hidden ? (
-            <>
-              {averageBefore}
-              <HiddenAmount copy={copy} />
-              {averageAfter}
-            </>
-          ) : (
-            copy.t('bills.chartAverage', {
-              amount: formatCurrency(average, currency, copy.locale),
-            })
-          )}
-        </p>
-      </div>
+    <div className="bills-chart-card">
+      <BillsChartHeader
+        activeMonth={activeMonth}
+        average={average}
+        copy={copy}
+        currency={currency}
+        hidden={hidden}
+      />
       {named.length > 0 && (
         <ul className="bills-legend">
           {named.map(({ bill, index }) => (
@@ -151,7 +252,9 @@ export function BillsChart({
         }}
         onPointerCancel={() => {
           pointerStart.current = null;
+          setHovered(null);
         }}
+        onPointerLeave={() => setHovered(null)}
         onPointerUp={(event) => {
           const start = pointerStart.current;
           pointerStart.current = null;
@@ -166,6 +269,7 @@ export function BillsChart({
           {totals.map((month, index) => (
             <span
               className="bills-column"
+              data-hovered={index === hovered || undefined}
               data-selected={index === selected || undefined}
               key={month.month}
             >
@@ -197,36 +301,13 @@ export function BillsChart({
         </div>
       </div>
       {/* A table is never narrower than its cells, so a box around it hides it without widening the page. */}
-      <details className="chart-data">
-        <summary>{copy.t('bills.data')}</summary>
-        <div className="chart-table-scroll">
-          <table>
-            <caption>{copy.t('bills.chartTitle')}</caption>
-            <thead>
-              <tr>
-                <th scope="col">{copy.t('fixedCosts.month')}</th>
-                {charted.map(({ bill }) => (
-                  <th key={bill.id} scope="col">
-                    {bill.name}
-                  </th>
-                ))}
-                <th scope="col">{copy.t('bills.total')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {totals.map((month) => (
-                <tr key={month.month}>
-                  <th scope="row">{longMonth(month.month)}</th>
-                  {charted.map(({ bill }) => (
-                    <td key={bill.id}>{tableAmount(billAmount(bill, month.month))}</td>
-                  ))}
-                  <td>{tableAmount(month.total)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </details>
+      <BillsDataTable
+        charted={charted}
+        copy={copy}
+        currency={currency}
+        hidden={hidden}
+        totals={totals}
+      />
     </div>
   );
 }

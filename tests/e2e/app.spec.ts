@@ -234,11 +234,12 @@ test.describe('Affordi calculator', () => {
   test('shows useful validation for incomplete setup and invalid unpaid breaks', async ({
     page,
   }) => {
-    await page.getByRole('button', { name: 'Start calculating' }).click();
+    await page.getByRole('button', { name: 'Continue' }).click();
     await expect(page.getByText('Enter an income greater than 0.')).toBeVisible();
     await expect(page.getByLabel('Take home income')).toHaveAttribute('aria-invalid', 'true');
 
     await page.getByLabel('Take home income').fill('3000');
+    await page.getByRole('button', { name: 'Continue' }).click();
     const breakField = page.getByLabel('Unpaid break (minutes)');
     await breakField.fill('480');
     await page.getByRole('button', { name: 'Start calculating' }).click();
@@ -268,6 +269,8 @@ test.describe('Affordi calculator', () => {
     await page.reload();
 
     await expect(page.getByRole('group', { name: 'Currency' })).toBeVisible();
+    await page.getByLabel('Take home income').fill('3000');
+    await page.getByRole('button', { name: 'Continue' }).click();
     await expect(page.getByLabel('Work starts')).toBeVisible();
     await expect(page.getByLabel('Work ends')).toBeVisible();
     await expect(page.getByRole('group', { name: 'Work days' })).toBeVisible();

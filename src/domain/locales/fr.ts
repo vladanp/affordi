@@ -208,6 +208,21 @@ const french: Catalog = {
   'theme.system': 'Système',
   'theme.light': 'Clair',
   'theme.dark': 'Sombre',
+  'setup.stepIncome': 'Revenu',
+  'setup.stepSchedule': 'Horaires',
+  'setup.continue': 'Continuer',
+  'setup.back': 'Retour',
+  'setup.presetStandard': 'Lun–Ven · 9h–17h',
+  'setup.presetEarly': 'Lun–Ven · 8h–16h',
+  'setup.presetFourDay': '4 jours · 10 h',
+  'setup.weeklyHours': '{{hours}} h / sem.',
+  'settings.sectionIncome': 'Revenu',
+  'settings.sectionSchedule': 'Horaires de travail',
+  'settings.sectionPreferences': 'Préférences',
+  'calculator.saveAsFixedCost': 'Ajouter aux charges fixes',
+  'calculator.savedAsFixedCost': 'Ajouté à Mensuel',
+  'earnings.viewMonthly': 'Voir les charges mensuelles',
+  'monthly.allocation': 'Répartition du revenu mensuel',
 };
 
 export default french;

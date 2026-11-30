@@ -1,5 +1,12 @@
 import type { TranslationKey, Translator } from '../domain/i18n';
-import { weekdays, type Weekday } from '../domain/schedule';
+import { parseBreakMinutes } from '../domain/input';
+import {
+  isWorkSchedule,
+  parseTimeInput,
+  scheduleHours,
+  weekdays,
+  type Weekday,
+} from '../domain/schedule';
 import { FieldError } from './FieldError';
 
 export interface ScheduleValues {
@@ -12,6 +19,79 @@ export interface ScheduleValues {
 }
 
 export type ScheduleErrors = Partial<Record<keyof ScheduleValues, TranslationKey>>;
+
+export interface SchedulePreset {
+  id: 'standard' | 'early' | 'fourDay';
+  labelKey: 'setup.presetStandard' | 'setup.presetEarly' | 'setup.presetFourDay';
+  workStart: string;
+  workEnd: string;
+  workBreak: string;
+  workDays: readonly Weekday[];
+}
+
+const schedulePresets: readonly SchedulePreset[] = [
+  {
+    id: 'standard',
+    labelKey: 'setup.presetStandard',
+    workStart: '09:00',
+    workEnd: '17:00',
+    workBreak: '0',
+    workDays: [1, 2, 3, 4, 5],
+  },
+  {
+    id: 'early',
+    labelKey: 'setup.presetEarly',
+    workStart: '08:00',
+    workEnd: '16:00',
+    workBreak: '0',
+    workDays: [1, 2, 3, 4, 5],
+  },
+  {
+    id: 'fourDay',
+    labelKey: 'setup.presetFourDay',
+    workStart: '08:00',
+    workEnd: '18:00',
+    workBreak: '0',
+    workDays: [1, 2, 3, 4],
+  },
+];
+
+function matchesPreset(values: ScheduleValues, preset: SchedulePreset): boolean {
+  return (
+    !values.customHours &&
+    values.workStart === preset.workStart &&
+    values.workEnd === preset.workEnd &&
+    (values.workBreak.trim() === '' ? '0' : values.workBreak.trim()) === preset.workBreak &&
+    values.workDays.length === preset.workDays.length &&
+    preset.workDays.every((day, index) => values.workDays[index] === day)
+  );
+}
+
+/** Derives weekly paid hours from the current schedule draft, or null while invalid. */
+function derivedWeeklyHours(values: ScheduleValues): number | null {
+  const workSessions = values.workDays.map((day) => ({
+    day,
+    workStart: parseTimeInput(values.dayHours[day]!.workStart, 'start'),
+    workEnd: parseTimeInput(values.dayHours[day]!.workEnd, 'end'),
+    workBreak: parseBreakMinutes(values.dayHours[day]!.workBreak),
+  }));
+  const first = values.customHours ? workSessions[0] : undefined;
+  const candidate = {
+    workStart: first?.workStart ?? parseTimeInput(values.workStart, 'start'),
+    workEnd: first?.workEnd ?? parseTimeInput(values.workEnd, 'end'),
+    workDays: values.workDays,
+    workBreak: first?.workBreak ?? parseBreakMinutes(values.workBreak),
+    ...(values.customHours ? { workSessions } : {}),
+  };
+  if (!isWorkSchedule(candidate)) return null;
+  return scheduleHours(candidate).weeklyHours;
+}
+
+function formatHours(hours: number, locale: string): string {
+  return new Intl.NumberFormat(locale, {
+    maximumFractionDigits: Number.isInteger(hours) ? 0 : 1,
+  }).format(hours);
+}
 
 interface TimeFieldProps {
   error: string | undefined;
@@ -98,23 +178,52 @@ interface WorkScheduleFieldsProps {
     day: Weekday,
     hours: { workStart: string; workEnd: string; workBreak: string },
   ) => void;
+  onPresetApply: (preset: SchedulePreset) => void;
   onWorkDaysChange: (days: Weekday[]) => void;
   values: ScheduleValues;
 }
 
-/** Start and end times with the work days. Weekly hours follow from them. */
+/** Start and end times with quick presets, live weekly hours, and work days. */
 export function WorkScheduleFields({
   copy,
   errors,
   onTimeChange,
   onCustomChange,
   onDayChange,
+  onPresetApply,
   onWorkDaysChange,
   values,
 }: WorkScheduleFieldsProps) {
   const selectedDays = new Set(values.workDays);
+  const weeklyHours = derivedWeeklyHours(values);
+
   return (
     <>
+      <div className="schedule-toolbar form-wide">
+        <div className="schedule-presets">
+          {schedulePresets.map((preset) => {
+            const active = matchesPreset(values, preset);
+            return (
+              <button
+                aria-pressed={active}
+                className="preset-chip"
+                data-active={active || undefined}
+                key={preset.id}
+                onClick={() => onPresetApply(preset)}
+                type="button"
+              >
+                {copy.t(preset.labelKey)}
+              </button>
+            );
+          })}
+        </div>
+        {weeklyHours !== null && (
+          <span className="schedule-hours-pill">
+            {copy.t('setup.weeklyHours', { hours: formatHours(weeklyHours, copy.locale) })}
+          </span>
+        )}
+      </div>
+
       {!values.customHours && (
         <>
           <div className="time-range form-wide">
@@ -156,20 +265,26 @@ export function WorkScheduleFields({
           </div>
         </>
       )}
-      <label className="option-toggle form-wide">
-        <input
-          type="checkbox"
-          checked={values.customHours}
-          onChange={(event) => onCustomChange(event.target.checked)}
-        />
-        {copy.t('form.customHours')}
+
+      <label className="switch-toggle form-wide">
+        <span className="switch-label">{copy.t('form.customHours')}</span>
+        <span className="switch-control">
+          <input
+            type="checkbox"
+            checked={values.customHours}
+            onChange={(event) => onCustomChange(event.target.checked)}
+          />
+          <span aria-hidden="true" className="switch-track" />
+        </span>
       </label>
+
       <DayPicker
         copy={copy}
         error={errors.workDays === undefined ? undefined : copy.t(errors.workDays)}
         onChange={onWorkDaysChange}
         value={values.workDays}
       />
+
       {values.customHours && (
         <div className="day-schedules form-wide" data-schedule>
           {weekdays
@@ -177,7 +292,7 @@ export function WorkScheduleFields({
             .map((day) => {
               const hours = values.dayHours[day]!;
               return (
-                <fieldset className="field" key={day}>
+                <fieldset className="field day-schedule-card" key={day}>
                   <legend className="field-label">{copy.weekday(day, 'long')}</legend>
                   <div className="time-range">
                     <TimeField

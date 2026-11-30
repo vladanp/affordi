@@ -37,13 +37,13 @@ test.describe('Affordi earnings', () => {
       'page',
     );
     const amounts = page.locator('.live-amount');
-    await expect(amounts).toHaveText(['€49.45', '€51.13', '€1,960.22 of €3,000.00']);
+    await expect(amounts).toHaveText(['€51.13', '€1,960.22 of €3,000.00', '€49.45']);
     const status = page.locator('.earnings-status');
     await expect(status).toHaveText('Working until 5:00 PM · 5 hours left');
     await expect(page.getByText('65%', { exact: true })).toBeVisible();
 
     await page.clock.runFor(60_000);
-    await expect(amounts).toHaveText(['€49.51', '€51.42', '€1,960.51 of €3,000.00']);
+    await expect(amounts).toHaveText(['€51.42', '€1,960.51 of €3,000.00', '€49.51']);
     await expect(status).toHaveText('Working until 5:00 PM · 4 hours and 59 minutes left');
 
     const table = page.getByRole('table', { name: 'Average pay rates' });
@@ -92,7 +92,7 @@ test.describe('Affordi earnings', () => {
     await page.getByRole('link', { name: 'Earnings' }).click();
 
     await expect(page.getByText('Starts at 1:00 PM')).toBeVisible();
-    await expect(page.locator('.live-amount').nth(1)).toHaveText('€0.00');
+    await expect(page.locator('.live-amount').first()).toHaveText('€0.00');
     // A narrow card sets the time left on its own line rather than wrapping it mid-phrase.
     const threePm = new Date('2026-10-21T15:00:00Z').getTime();
     await page.clock.pauseAt(threePm - TICK_MS);

@@ -6,11 +6,6 @@
  * for reduced motion.
  */
 @media (prefers-reduced-motion: no-preference) {
-  /*
-   * A page settles in when the app opens, and slides in from the side of its tab when tabs
-   * change. Showing a hidden page again restarts this. The shell clips the slide at its edges,
-   * so the page never scrolls sideways.
-   */
   .calculator,
   .earnings,
   .monthly {
@@ -45,7 +40,8 @@
 
   /* Meters fill from their start, then follow their value. */
   .meter > span,
-  .share-segment > span {
+  .share-segment > span,
+  .workday-timeline-fill {
     transform-origin: left center;
     animation: grow-across 600ms var(--ease-out) both;
   }
@@ -100,11 +96,13 @@
       .icon-button,
       .income-visibility-button,
       .price-clear-button,
+      .preset-chip,
+      .result-action-button,
       .text-button,
       .page-nav a
     ):active:not(:disabled, [aria-disabled='true']),
   :is(.segment, .day-chip):active > span {
-    scale: 0.95;
+    scale: 0.96;
   }
 }
 

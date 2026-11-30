@@ -75,13 +75,23 @@ function monthParts(value: string | null): [month: string, year: string] {
   return month === null ? ['', ''] : [String(month.month), String(month.year)];
 }
 
-function initialValues(cost: FixedCost | null, locale: string): FormValues {
+export interface FixedCostDraft {
+  amount: number;
+  frequency: FixedCostFrequency;
+}
+
+function initialValues(cost: FixedCost | null, locale: string, draft?: FixedCostDraft): FormValues {
   const [firstMonth, firstYear] = monthParts(cost?.firstPayment ?? null);
   const [lastMonth, lastYear] = monthParts(cost?.lastPayment ?? null);
   return {
     name: cost?.name ?? '',
-    amount: cost === null ? '' : formatDecimalInput(cost.amount, locale),
-    frequency: cost?.frequency ?? 'monthly',
+    amount:
+      cost !== null
+        ? formatDecimalInput(cost.amount, locale)
+        : draft !== undefined
+          ? formatDecimalInput(draft.amount, locale)
+          : '',
+    frequency: cost?.frequency ?? draft?.frequency ?? 'monthly',
     firstMonth,
     firstYear,
     lastMonth,
@@ -267,6 +277,7 @@ interface FixedCostFormProps {
   copy: Translator;
   cost: FixedCost | null;
   currency: CurrencyCode;
+  draft?: FixedCostDraft;
   hidden: boolean;
   now: Date;
   onCancel: () => void;
@@ -279,13 +290,14 @@ function FixedCostForm({
   copy,
   cost,
   currency,
+  draft,
   hidden,
   now,
   onCancel,
   onDeleteRequest,
   onSave,
 }: FixedCostFormProps) {
-  const [values, setValues] = useState(() => initialValues(cost, copy.locale));
+  const [values, setValues] = useState(() => initialValues(cost, copy.locale, draft));
   const [errors, setErrors] = useState<FormErrors>({});
   const [trackPayments, setTrackPayments] = useState(
     cost?.firstPayment != null || cost?.lastPayment != null,
@@ -336,23 +348,26 @@ function FixedCostForm({
           value={values.frequency}
         />
       </fieldset>
-      <label className="form-wide option-toggle">
-        <input
-          type="checkbox"
-          checked={trackPayments}
-          onChange={(event) => {
-            setTrackPayments(event.target.checked);
-            if (!event.target.checked)
-              setValues((current) => ({
-                ...current,
-                firstMonth: '',
-                firstYear: '',
-                lastMonth: '',
-                lastYear: '',
-              }));
-          }}
-        />
-        {copy.t('fixedCosts.trackPayments')}
+      <label className="form-wide switch-toggle">
+        <span className="switch-label">{copy.t('fixedCosts.trackPayments')}</span>
+        <span className="switch-control">
+          <input
+            type="checkbox"
+            checked={trackPayments}
+            onChange={(event) => {
+              setTrackPayments(event.target.checked);
+              if (!event.target.checked)
+                setValues((current) => ({
+                  ...current,
+                  firstMonth: '',
+                  firstYear: '',
+                  lastMonth: '',
+                  lastYear: '',
+                }));
+            }}
+          />
+          <span aria-hidden="true" className="switch-track" />
+        </span>
       </label>
       {trackPayments && (
         <>
@@ -403,6 +418,7 @@ interface FixedCostDialogProps {
   /** The cost to edit, or null to add a new one. */
   cost: FixedCost | null;
   currency: CurrencyCode;
+  draft?: FixedCostDraft;
   now: Date;
   onClose: () => void;
   onDelete: (cost: FixedCost) => void;
@@ -413,6 +429,7 @@ export function FixedCostDialog({
   copy,
   cost,
   currency,
+  draft,
   now,
   onClose,
   onDelete,
@@ -439,6 +456,7 @@ export function FixedCostDialog({
         copy={copy}
         cost={cost}
         currency={currency}
+        {...(draft === undefined ? {} : { draft })}
         hidden={confirmDelete}
         now={now}
         onCancel={onClose}

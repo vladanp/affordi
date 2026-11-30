@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 
 import { calculateEarnedThisMonth, calculateEarnedToday, calculateEarningRates } from './earnings';
 import type { AffordiSettings } from './storage';

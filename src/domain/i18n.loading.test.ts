@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vite-plus/test';
 
 describe('language loading', () => {
   it('shows English until a language loads, then tells subscribers', async () => {

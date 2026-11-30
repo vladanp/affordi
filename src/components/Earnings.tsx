@@ -1,3 +1,6 @@
+import { ChevronRight } from 'lucide-react';
+
+import { averageMonthlyBills, type Bill } from '../domain/bills';
 import {
   calculateEarnedThisMonth,
   calculateEarnedToday,
@@ -11,7 +14,6 @@ import {
   formatProgress,
   formatRate,
 } from '../domain/earningsText';
-import { averageMonthlyBills, type Bill } from '../domain/bills';
 import { costsCoverage, monthlyFixedCosts, type FixedCost } from '../domain/fixedCosts';
 import { createTranslator, type Translator } from '../domain/i18n';
 import { monthWorkProgress, type WorkProgress } from '../domain/schedule';
@@ -36,12 +38,44 @@ function LiveAmount({ amount, copy, hidden }: LiveAmountProps) {
   );
 }
 
+interface WorkdayTimelineProps {
+  copy: Translator;
+  progress: WorkProgress;
+}
+
+/** Visualizes today's shift from start to end with a live marker while working. */
+function WorkdayTimeline({ copy, progress }: WorkdayTimelineProps) {
+  if (progress.state === 'off') return null;
+  const totalMs = progress.workedMs + progress.remainingMs;
+  const ratio =
+    progress.state === 'done'
+      ? 1
+      : progress.state === 'before' || totalMs <= 0
+        ? 0
+        : Math.min(1, Math.max(0, progress.workedMs / totalMs));
+
+  return (
+    <div aria-hidden="true" className="workday-timeline" data-state={progress.state}>
+      <span className="workday-timeline-time">{copy.time(progress.start)}</span>
+      <span className="workday-timeline-track">
+        <span className="workday-timeline-fill" style={{ inlineSize: `${ratio * 100}%` }} />
+        {progress.state === 'working' && (
+          <span className="workday-timeline-dot" style={{ insetInlineStart: `${ratio * 100}%` }} />
+        )}
+      </span>
+      <span className="workday-timeline-time">{copy.time(progress.end)}</span>
+    </div>
+  );
+}
+
 interface ProgressCardProps {
   /** Formatted amounts so far and in all, shown only while amounts are visible. */
   amount: string;
   className: string;
   copy: Translator;
   hidden: boolean;
+  href?: string;
+  hrefLabel?: string;
   label: string;
   /** Progress from 0 to 1. */
   share: number;
@@ -57,6 +91,8 @@ function ProgressCard({
   className,
   copy,
   hidden,
+  href,
+  hrefLabel,
   label,
   share,
   spokenShare,
@@ -65,7 +101,14 @@ function ProgressCard({
   const percentage = formatProgress(share, copy.locale);
   return (
     <div className={`stat-card ${className}`}>
-      <p className="stat-label">{label}</p>
+      <div className="stat-card-header">
+        <p className="stat-label">{label}</p>
+        {href !== undefined && hrefLabel !== undefined && (
+          <a aria-label={hrefLabel} className="stat-card-link" href={href} title={hrefLabel}>
+            <ChevronRight aria-hidden="true" size={18} strokeWidth={2} />
+          </a>
+        )}
+      </div>
       <p className="stat-amount live-amount stat-amount-with-total">
         {hidden ? (
           <HiddenAmount copy={copy} />
@@ -147,16 +190,11 @@ export function Earnings({ bills, fixedCosts, settings, onHideAmountsChange }: E
         <HideAmountsButton copy={copy} hidden={amountsHidden} onChange={onHideAmountsChange} />
       </div>
 
-      <div className="card-stack">
-        <div className="stat-card stat-card-highlight earnings-today">
-          <p className="stat-label">{copy.t('earnings.today')}</p>
-          <LiveAmount
-            amount={formatEarned(today.aroundTheClock, currency, language)}
-            copy={copy}
-            hidden={amountsHidden}
-          />
-        </div>
-        <div className="stat-card earnings-work" data-state={today.progress.state}>
+      <div className="card-stack earnings-cards">
+        <div
+          className="stat-card stat-card-highlight earnings-work"
+          data-state={today.progress.state}
+        >
           <p className="stat-label">{copy.t('earnings.atWork')}</p>
           <LiveAmount
             amount={formatEarned(today.atWork, currency, language)}
@@ -164,7 +202,9 @@ export function Earnings({ bills, fixedCosts, settings, onHideAmountsChange }: E
             hidden={amountsHidden}
           />
           <WorkStatus copy={copy} progress={today.progress} />
+          <WorkdayTimeline copy={copy} progress={today.progress} />
         </div>
+
         <ProgressCard
           amount={formatEarned(month.amount, currency, language)}
           className="earnings-month"
@@ -175,12 +215,24 @@ export function Earnings({ bills, fixedCosts, settings, onHideAmountsChange }: E
           spokenShare={(percentage) => copy.t('earnings.monthShare', { percentage })}
           total={formatRate(month.total, currency, language)}
         />
+
+        <div className="stat-card earnings-today">
+          <p className="stat-label">{copy.t('earnings.today')}</p>
+          <LiveAmount
+            amount={formatEarned(today.aroundTheClock, currency, language)}
+            copy={copy}
+            hidden={amountsHidden}
+          />
+        </div>
+
         {coverage !== null && (
           <ProgressCard
             amount={formatEarned(coverage.covered, currency, language)}
             className="earnings-fixed-costs"
             copy={copy}
             hidden={amountsHidden}
+            href="#monthly"
+            hrefLabel={copy.t('earnings.viewMonthly')}
             label={copy.t(withBills ? 'earnings.costsWithBills' : 'earnings.fixedCosts')}
             share={coverage.share}
             spokenShare={(percentage) =>
@@ -193,37 +245,39 @@ export function Earnings({ bills, fixedCosts, settings, onHideAmountsChange }: E
         )}
       </div>
 
-      <h2 className="breakdown-title" id="breakdown-title">
-        {copy.t('earnings.breakdown')}
-      </h2>
-      <table aria-labelledby="breakdown-title" className="breakdown">
-        <thead>
-          <tr>
-            <th scope="col">
-              <span className="visually-hidden">{copy.t('earnings.period')}</span>
-            </th>
-            <th scope="col">{copy.t('earnings.aroundTheClock')}</th>
-            <th scope="col">{copy.t('earnings.whileWorking')}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rateUnits.map((unit) => (
-            <tr key={unit}>
-              <th scope="row">{copy.t(`earnings.per.${unit}`)}</th>
-              <td>{rate(rates.aroundTheClock[unit])}</td>
-              <td>{rate(rates.atWork[unit])}</td>
+      <div className="stat-card breakdown-card">
+        <h2 className="breakdown-title" id="breakdown-title">
+          {copy.t('earnings.breakdown')}
+        </h2>
+        <table aria-labelledby="breakdown-title" className="breakdown">
+          <thead>
+            <tr>
+              <th scope="col">
+                <span className="visually-hidden">{copy.t('earnings.period')}</span>
+              </th>
+              <th scope="col">{copy.t('earnings.aroundTheClock')}</th>
+              <th scope="col">{copy.t('earnings.whileWorking')}</th>
             </tr>
-          ))}
-        </tbody>
-        <tbody className="breakdown-totals">
-          {totalPeriods.map((period) => (
-            <tr key={period}>
-              <th scope="row">{copy.t(`earnings.per.${period}`)}</th>
-              <td colSpan={2}>{rate(rates.totals[period])}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {rateUnits.map((unit) => (
+              <tr key={unit}>
+                <th scope="row">{copy.t(`earnings.per.${unit}`)}</th>
+                <td>{rate(rates.aroundTheClock[unit])}</td>
+                <td>{rate(rates.atWork[unit])}</td>
+              </tr>
+            ))}
+          </tbody>
+          <tbody className="breakdown-totals">
+            {totalPeriods.map((period) => (
+              <tr key={period}>
+                <th scope="row">{copy.t(`earnings.per.${period}`)}</th>
+                <td colSpan={2}>{rate(rates.totals[period])}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </section>
   );
 }

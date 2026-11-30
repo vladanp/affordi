@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { Download, Upload } from 'lucide-react';
 import { createBackup, parseBackup, restoreBackup, type Backup } from '../domain/backup';
 import type { Translator } from '../domain/i18n';
 import { withStorageLock } from '../domain/storageSync';
@@ -65,22 +66,24 @@ export function DataDialog({ copy, onClose }: { copy: Translator; onClose: () =>
       onBack={pending === null ? null : () => setPending(null)}
     >
       {pending === null ? (
-        <>
-          <p>{copy.t('data.privacy')}</p>
+        <div className="data-view">
+          <p className="reset-copy">{copy.t('data.privacy')}</p>
           <div className="form-actions">
             <button
               type="button"
-              className="button button-quiet"
+              className="button button-quiet button-with-icon"
               disabled={!available}
               onClick={download}
             >
+              <Download aria-hidden="true" size={17} strokeWidth={2} />
               {copy.t('data.export')}
             </button>
             <button
               type="button"
-              className="button button-primary"
+              className="button button-primary button-with-icon"
               onClick={() => fileRef.current?.click()}
             >
+              <Upload aria-hidden="true" size={17} strokeWidth={2} />
               {copy.t('data.import')}
             </button>
           </div>
@@ -95,10 +98,10 @@ export function DataDialog({ copy, onClose }: { copy: Translator; onClose: () =>
               event.target.value = '';
             }}
           />
-        </>
+        </div>
       ) : (
-        <>
-          <p>
+        <div className="reset-view">
+          <p className="reset-copy">
             {copy.t('data.replaceDescription', {
               bills: pending.bills.length,
               costs: pending.fixedCosts.length,
@@ -112,7 +115,7 @@ export function DataDialog({ copy, onClose }: { copy: Translator; onClose: () =>
               {copy.t('data.replace')}
             </button>
           </div>
-        </>
+        </div>
       )}
       {error && (
         <p role="status" className="field-error">

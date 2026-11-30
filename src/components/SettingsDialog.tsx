@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { ChevronRight, HardDrive, RotateCcw } from 'lucide-react';
 
 import { createTranslator, type Locale } from '../domain/i18n';
 import type { AffordiSettings } from '../domain/storage';
@@ -144,21 +145,41 @@ export function SettingsDialog({
         onSubmit={handleFormSubmit}
         onThemePreview={onThemePreview}
       >
-        <button
-          className="text-button form-wide"
-          onClick={(event) => onOpenData(event.currentTarget)}
-          type="button"
-        >
-          {copy.t('data.title')}
-        </button>
-        <button
-          className="text-button danger-button form-wide"
-          onClick={() => setConfirm({ kind: 'reset', error: false })}
-          ref={resetButtonRef}
-          type="button"
-        >
-          {copy.t('settings.resetSaved')}
-        </button>
+        <div className="settings-action-list form-wide">
+          <button
+            className="settings-action-row"
+            onClick={(event) => onOpenData(event.currentTarget)}
+            type="button"
+          >
+            <HardDrive
+              aria-hidden="true"
+              className="settings-action-icon"
+              size={18}
+              strokeWidth={2}
+            />
+            <span className="settings-action-label">{copy.t('data.title')}</span>
+            <ChevronRight
+              aria-hidden="true"
+              className="settings-action-chevron"
+              size={18}
+              strokeWidth={2}
+            />
+          </button>
+          <button
+            className="settings-action-row settings-action-danger"
+            onClick={() => setConfirm({ kind: 'reset', error: false })}
+            ref={resetButtonRef}
+            type="button"
+          >
+            <RotateCcw
+              aria-hidden="true"
+              className="settings-action-icon"
+              size={18}
+              strokeWidth={2}
+            />
+            <span className="settings-action-label">{copy.t('settings.resetSaved')}</span>
+          </button>
+        </div>
       </IncomeForm>
     </SheetDialog>
   );

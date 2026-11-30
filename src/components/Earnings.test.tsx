@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { useState } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import type { Bill } from '../domain/bills';
 import type { FixedCost } from '../domain/fixedCosts';
@@ -74,16 +74,17 @@ describe('Earnings', () => {
     render(<EarningsPage />);
 
     expect(screen.getByRole('heading', { name: 'How much do you earn?' })).toBeInTheDocument();
-    expect(liveAmounts()).toEqual(['€49.45', '€51.13', '€1,960.22 of €3,000.00']);
+    expect(liveAmounts()).toEqual(['€51.13', '€1,960.22 of €3,000.00', '€49.45']);
     expect(screen.getByText('Today’s 24-hour pay equivalent')).toBeInTheDocument();
     expect(workStatus()).toHaveTextContent('Working until 5:00 PM · 5 hours left');
+    expect(document.querySelector('.workday-timeline')).not.toBeNull();
     expect(screen.getByText('65%')).toBeInTheDocument();
     expect(screen.getByText('65% of this month’s take home pay')).toHaveClass('visually-hidden');
 
     act(() => {
       vi.advanceTimersByTime(60_000);
     });
-    expect(liveAmounts()).toEqual(['€49.51', '€51.42', '€1,960.51 of €3,000.00']);
+    expect(liveAmounts()).toEqual(['€51.42', '€1,960.51 of €3,000.00', '€49.51']);
     expect(workStatus()).toHaveTextContent('Working until 5:00 PM · 4 hours and 59 minutes left');
   });
 
@@ -93,11 +94,11 @@ describe('Earnings', () => {
     act(() => {
       vi.advanceTimersByTime(1_000);
     });
-    expect(liveAmounts()[1]).toBe('€51.14');
+    expect(liveAmounts()[0]).toBe('€51.14');
     act(() => {
       vi.advanceTimersByTime(1_000);
     });
-    expect(liveAmounts()[1]).toBe('€51.14');
+    expect(liveAmounts()[0]).toBe('€51.14');
   });
 
   it('pauses live ticks while hidden and catches up immediately on wake', () => {
@@ -107,20 +108,20 @@ describe('Earnings', () => {
       act(() => {
         vi.advanceTimersByTime(0);
       });
-      const initial = liveAmounts()[1];
+      const initial = liveAmounts()[0];
 
       visibility.mockReturnValue('hidden');
       act(() => {
         document.dispatchEvent(new Event('visibilitychange'));
         vi.advanceTimersByTime(60_000);
       });
-      expect(liveAmounts()[1]).toBe(initial);
+      expect(liveAmounts()[0]).toBe(initial);
 
       visibility.mockReturnValue('visible');
       act(() => {
         document.dispatchEvent(new Event('visibilitychange'));
       });
-      expect(liveAmounts()[1]).toBe('€51.42');
+      expect(liveAmounts()[0]).toBe('€51.42');
     } finally {
       visibility.mockRestore();
     }
@@ -155,12 +156,16 @@ describe('Earnings', () => {
     expect(workStatus()).toHaveTextContent('Working until 5:00 PM · 5 hours left');
 
     fireEvent.click(screen.getByRole('button', { name: 'Show amounts' }));
-    expect(liveAmounts()).toEqual(['€49.45', '€51.13', '€1,960.22 of €3,000.00']);
+    expect(liveAmounts()).toEqual(['€51.13', '€1,960.22 of €3,000.00', '€49.45']);
   });
 
   it('shows how much of this month’s fixed costs the pay covers so far', () => {
     const first = render(<EarningsPage fixedCosts={[rent(2_500)]} />);
     expect(screen.getByText('Fixed costs this month')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'View monthly costs' })).toHaveAttribute(
+      'href',
+      '#monthly',
+    );
     expect(fixedCostsCard()?.querySelector('.live-amount')).toHaveTextContent(
       '€1,960.22 of €2,500.00',
     );
@@ -183,14 +188,16 @@ describe('Earnings', () => {
     vi.setSystemTime(new Date(2026, 9, 21, 7, 30));
     const morning = render(<EarningsPage />);
     expect(screen.getByText('Starts at 9:00 AM')).toBeInTheDocument();
-    expect(liveAmounts()[1]).toBe('€0.00');
+    expect(liveAmounts()[0]).toBe('€0.00');
+    expect(document.querySelector('.workday-timeline')).toHaveAttribute('data-state', 'before');
     morning.unmount();
 
     vi.setSystemTime(new Date(2026, 9, 21, 18));
     const evening = render(<EarningsPage />);
     expect(screen.getByText('Finished at 5:00 PM')).toBeInTheDocument();
-    expect(liveAmounts()[1]).toBe('€136.36');
-    expect(liveAmounts()[2]).toBe('€2,045.45 of €3,000.00');
+    expect(liveAmounts()[0]).toBe('€136.36');
+    expect(liveAmounts()[1]).toBe('€2,045.45 of €3,000.00');
+    expect(document.querySelector('.workday-timeline')).toHaveAttribute('data-state', 'done');
     expect(
       document.querySelector<HTMLElement>('.earnings-month .meter > span')?.style.inlineSize,
     ).toMatch(/^68\.18/);
@@ -199,6 +206,7 @@ describe('Earnings', () => {
     vi.setSystemTime(new Date(2026, 9, 24, 18));
     render(<EarningsPage initial={{ ...settings, language: 'sr', currency: 'RSD' }} />);
     expect(screen.getByText('Danas je slobodan dan')).toBeInTheDocument();
+    expect(document.querySelector('.workday-timeline')).toBeNull();
     expect(screen.getByRole('heading', { name: 'Koliko zarađujete?' })).toBeInTheDocument();
   });
 });

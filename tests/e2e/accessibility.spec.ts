@@ -48,6 +48,10 @@ test.describe('Affordi accessibility', () => {
     await page.keyboard.press('Tab');
     await expect(page.getByRole('button', { name: 'On this device' })).toBeFocused();
     await page.keyboard.press('Tab');
+    await expect(page.getByRole('button', { name: /Income/ })).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('button', { name: /Schedule/ })).toBeFocused();
+    await page.keyboard.press('Tab');
     await expect(page.getByLabel('Take home income')).toBeFocused();
     await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
     await expect(page.getByRole('button', { name: 'Hide income' })).toBeFocused();
@@ -58,7 +62,7 @@ test.describe('Affordi accessibility', () => {
     await page.keyboard.press('ArrowLeft');
     await expect(page.getByRole('radio', { name: 'EUR' })).toBeChecked();
     await page.keyboard.press('Tab');
-    await expect(page.getByLabel('Work starts')).toBeFocused();
+    await expect(page.getByRole('button', { name: 'Continue' })).toBeFocused();
   });
 
   test('shows focus rings while the keyboard is used and never after a tap or click', async ({
@@ -67,6 +71,8 @@ test.describe('Affordi accessibility', () => {
   }) => {
     const hideIncome = page.getByRole('button', { name: 'Hide income' });
     const payFrequency = page.getByRole('combobox', { name: 'Pay frequency' });
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Tab');
     await page.keyboard.press('Tab');
     await page.keyboard.press('Tab');
     await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');

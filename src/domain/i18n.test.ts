@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import { createTranslator, detectLocale, supportedLocales, type TranslationKey } from './i18n';
 

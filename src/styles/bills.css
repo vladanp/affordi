@@ -1,15 +1,96 @@
+.bills-chart-disclosure {
+  margin-top: 0.75rem;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+}
+
+.bills-chart-disclosure > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-block-size: 3.125rem;
+  padding: 0.75rem 1.2rem;
+  font-size: 0.9375rem;
+  font-weight: 650;
+  cursor: pointer;
+  list-style: none;
+  transition: background-color 140ms ease;
+}
+
+.bills-chart-disclosure > summary::-webkit-details-marker {
+  display: none;
+}
+
+@media (hover: hover) {
+  .bills-chart-disclosure > summary:hover {
+    background: var(--color-sunken);
+  }
+}
+
+.disclosure-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.disclosure-title svg {
+  color: var(--color-accent);
+}
+
+.disclosure-chevron {
+  flex: none;
+  color: var(--color-muted);
+  transition: rotate 200ms var(--ease-out);
+}
+
+details[open] > summary .disclosure-chevron {
+  rotate: 180deg;
+}
+
+.bills-chart-card {
+  display: grid;
+  gap: 0.5rem;
+  border-top: 1px solid var(--color-line);
+  padding: 1rem 1.2rem 1.2rem;
+}
+
 .bills-chart-head {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: 0.25rem 1rem;
+  gap: 0.35rem 1rem;
+}
+
+.bills-chart-readout {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.bills-readout-month {
+  color: var(--color-muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.bills-readout-value {
+  color: var(--color-ink);
+  font-size: 1rem;
+  font-weight: 700;
 }
 
 .bills-chart-key {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
+  margin: 0;
   color: var(--color-muted);
   font-size: 0.8125rem;
   font-variant-numeric: tabular-nums;
@@ -20,7 +101,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.25rem 0.875rem;
-  margin: 0.5rem 0 0;
+  margin: 0.25rem 0 0;
   padding: 0;
   color: var(--color-muted);
   font-size: 0.8125rem;
@@ -41,7 +122,7 @@
   flex: none;
   inline-size: 0.625rem;
   block-size: 0.625rem;
-  border-radius: 2px;
+  border-radius: 3px;
   background: var(--bill-color, var(--color-muted));
 }
 
@@ -50,11 +131,11 @@
   flex: none;
   inline-size: 1rem;
   block-size: 0;
-  border-top: 1px solid var(--color-ink-soft);
+  border-top: 1.5px dashed var(--color-ink-soft);
 }
 
 .bills-chart {
-  margin-top: 1rem;
+  margin-top: 0.5rem;
   border-radius: 0.5rem;
   touch-action: pan-y;
   cursor: pointer;
@@ -72,7 +153,7 @@
   grid-template-columns: repeat(12, minmax(0, 1fr));
   align-items: end;
   gap: 2px;
-  block-size: 9rem;
+  block-size: 8.5rem;
   border-bottom: 1px solid var(--color-line);
 }
 
@@ -80,7 +161,8 @@
   position: absolute;
   inset-inline: 0;
   z-index: 1;
-  border-top: 1px solid var(--color-ink-soft);
+  border-top: 1.5px dashed var(--color-ink-soft);
+  opacity: 0.7;
   pointer-events: none;
 }
 
@@ -98,10 +180,8 @@
   background: color-mix(in oklab, var(--color-ink) 8%, transparent);
 }
 
-@media (hover: hover) {
-  .bills-column:not([data-selected]):hover {
-    background: color-mix(in oklab, var(--color-ink) 4%, transparent);
-  }
+.bills-column[data-hovered]:not([data-selected]) {
+  background: color-mix(in oklab, var(--color-ink) 4%, transparent);
 }
 
 /* Each bill is a part of its month's column, the first added at the bottom, with a gap of the card between parts. */
@@ -153,7 +233,7 @@
   border: 1px solid var(--color-line);
   border-radius: var(--radius-card);
   background: var(--color-surface);
-  box-shadow: 0 1px 2px var(--color-shadow);
+  box-shadow: var(--shadow-card);
 }
 
 /* The month between its arrows, which keep their place whatever the month's name. */
@@ -181,6 +261,7 @@
 .bill-month-picker h3 {
   margin: 0;
   font-size: 1rem;
+  font-weight: 650;
 }
 
 .bill-month-chevron {
@@ -228,9 +309,10 @@
   gap: 0 1rem;
   margin: 0;
   border-top: 1px solid var(--color-line);
-  padding: 0.75rem 1rem 0.75rem 1.25rem;
+  background: var(--color-field);
+  padding: 0.8rem 1rem 0.8rem 1.2rem;
   font-variant-numeric: tabular-nums;
-  font-weight: 650;
+  font-weight: 700;
 }
 
 .bill-month-total[data-empty] {
@@ -247,7 +329,7 @@
   gap: 0.5rem 0.75rem;
   border-top: 1px solid var(--color-line);
   background: var(--color-sunken);
-  padding: 0.75rem 1rem 0.75rem 1.25rem;
+  padding: 0.75rem 1rem 0.75rem 1.2rem;
 }
 
 .bill-missed p {
@@ -269,6 +351,7 @@
 
 /* The name and its edit button with the amount at the end, and the average across the row below. */
 .bill-row {
+  position: relative;
   display: grid;
   grid-template-columns: minmax(min-content, max-content) auto 1fr minmax(6.5rem, 8.5rem);
   grid-template-areas:
@@ -276,8 +359,8 @@
     'note note note note'
     'error error error error';
   align-items: center;
-  gap: 0 0.25rem;
-  padding: 0.625rem 1rem 0.625rem 1.25rem;
+  gap: 0.15rem 0.25rem;
+  padding: 0.75rem 1rem 0.75rem 1.2rem;
 }
 
 .bill-row + .bill-row {
@@ -319,11 +402,19 @@
 
 .bill-row-note {
   grid-area: note;
-  min-block-size: 2.8em;
-  margin-top: 0.25rem;
+  min-block-size: 1.4em;
   color: var(--color-muted);
   font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
   line-height: 1.4;
+}
+
+.bill-row-note[data-trend='below'] {
+  color: var(--color-accent);
+}
+
+.bill-row-note[data-trend='above'] {
+  color: var(--color-danger);
 }
 
 .bill-row .field-error {
@@ -360,16 +451,27 @@
 }
 
 .chart-data {
-  margin-top: 1rem;
+  margin-top: 0.5rem;
+  border-top: 1px solid var(--color-line);
+  padding-top: 0.25rem;
   font-size: 0.875rem;
 }
 
-.chart-data summary,
-.bills-chart-disclosure > summary {
+.chart-data > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
   cursor: pointer;
   min-block-size: 2.75rem;
-  padding-block: 0.6rem;
+  padding-block: 0.5rem;
+  color: var(--color-muted);
   font-weight: 600;
+  list-style: none;
+}
+
+.chart-data > summary::-webkit-details-marker {
+  display: none;
 }
 
 .chart-table-scroll {
@@ -388,8 +490,4 @@
   text-align: end;
   border-bottom: 1px solid var(--color-line);
   white-space: nowrap;
-}
-
-.bills-chart-disclosure {
-  margin-top: 1rem;
 }
