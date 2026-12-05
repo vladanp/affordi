@@ -13,13 +13,24 @@ export function describePrice(
   return repeat === 'once' ? amount : copy.t(`price.${repeat}`, { price: amount });
 }
 
+const percentageFormats = new Map<string, Intl.NumberFormat>();
+
+function percentageFormat(locale: string): Intl.NumberFormat {
+  let format = percentageFormats.get(locale);
+  if (format === undefined) {
+    format = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 });
+    percentageFormats.set(locale, format);
+  }
+  return format;
+}
+
 /** Whole percentages read faster; anything that would round to 0% shows as under 1%. */
 export function formatIncomePercentage(percentage: number, locale: string): string {
-  const options = { maximumFractionDigits: 0 } as const;
+  const format = percentageFormat(locale);
   if (percentage > 0 && percentage < 0.5) {
-    return `<${(1).toLocaleString(locale, options)}`;
+    return `<${format.format(1)}`;
   }
-  return percentage.toLocaleString(locale, options);
+  return format.format(percentage);
 }
 
 const MS_PER_DAY = 86_400_000;

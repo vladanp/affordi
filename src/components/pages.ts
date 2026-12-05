@@ -35,7 +35,7 @@ export function usePage(): Page {
 }
 
 /** Which way the page last moved: to a tab further along, or back to an earlier one. */
-export type PageMotion = 'forward' | 'back';
+type PageMotion = 'forward' | 'back';
 
 /**
  * Which way the page moved, so it can slide in from the side of its tab, or null until the

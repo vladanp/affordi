@@ -6,9 +6,9 @@ export const supportedLocales = ['en', 'de', 'fr', 'it', 'sr'] as const;
 
 export type Locale = (typeof supportedLocales)[number];
 
-export type DurationUnit = 'minute' | 'hour' | 'workday' | 'week';
+type DurationUnit = 'minute' | 'hour' | 'workday' | 'week';
 
-export interface DurationPart {
+interface DurationPart {
   value: number;
   unit: DurationUnit;
 }

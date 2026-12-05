@@ -29,7 +29,7 @@ export interface WorkSchedule {
   workSessions?: readonly DaySession[];
 }
 
-export interface DaySession {
+interface DaySession {
   day: Weekday;
   workStart: number;
   workEnd: number;
@@ -211,7 +211,7 @@ export function timeInputValue(minutes: number): string {
   return `${String(hours).padStart(2, '0')}:${String(minuteOfDay % MINUTES_PER_HOUR).padStart(2, '0')}`;
 }
 
-export type WorkState = 'off' | 'before' | 'working' | 'done';
+type WorkState = 'off' | 'before' | 'working' | 'done';
 
 export interface WorkProgress {
   state: WorkState;
@@ -229,13 +229,16 @@ function sameDayAt(now: Date, minutes: number): Date {
   return new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, minutes);
 }
 
+function sessionMap(schedule: WorkSchedule): Map<number, DaySession> {
+  return new Map(sessions(schedule).map((session) => [session.day, session]));
+}
+
 interface Shift {
   start: Date;
   end: Date;
   paidFraction: number;
 }
-function shiftOn(schedule: WorkSchedule, day: Date): Shift | null {
-  const session = sessions(schedule).find((item) => item.day === day.getDay());
+function shiftFromSession(session: DaySession | undefined, day: Date): Shift | null {
   if (session === undefined) return null;
   const endMinutes =
     session.workEnd <= session.workStart ? session.workEnd + MINUTES_PER_DAY : session.workEnd;
@@ -244,6 +247,10 @@ function shiftOn(schedule: WorkSchedule, day: Date): Shift | null {
     end: sameDayAt(day, endMinutes),
     paidFraction: 1 - session.workBreak / shiftMinutes(session.workStart, session.workEnd),
   };
+}
+
+function shiftOn(day: Date, byDay: ReadonlyMap<number, DaySession>): Shift | null {
+  return shiftFromSession(byDay.get(day.getDay()), day);
 }
 
 /** Paid working time within a calendar interval, including a shift carried from the day before. */
@@ -256,10 +263,11 @@ function paidWithin(shift: Shift, from: number, to: number): number {
 
 export function paidToday(schedule: WorkSchedule, now: Date): number {
   const midnight = sameDayAt(now, 0).getTime();
+  const byDay = sessionMap(schedule);
   return [-1, 0].reduce((total, offset) => {
     const shift = shiftOn(
-      schedule,
       new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset),
+      byDay,
     );
     return total + (shift === null ? 0 : paidWithin(shift, midnight, now.getTime()));
   }, 0);
@@ -267,11 +275,9 @@ export function paidToday(schedule: WorkSchedule, now: Date): number {
 
 /** Status follows a running overnight shift, or one that ended today when no new shift starts. */
 export function workProgress(schedule: WorkSchedule, now: Date): WorkProgress {
-  const previous = shiftOn(
-    schedule,
-    new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1),
-  );
-  const today = shiftOn(schedule, now);
+  const byDay = sessionMap(schedule);
+  const previous = shiftOn(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1), byDay);
+  const today = shiftOn(now, byDay);
   const midnight = sameDayAt(now, 0).getTime();
   const active =
     previous !== null &&
@@ -308,9 +314,10 @@ export function monthWorkProgress(schedule: WorkSchedule, now: Date): MonthWorkP
   const first = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
   const last = new Date(now.getFullYear(), now.getMonth() + 1, 1).getTime();
   const days = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+  const byDay = sessionMap(schedule);
   const result = { workedMs: 0, scheduledMs: 0 };
   for (let date = 0; date <= days; date += 1) {
-    const shift = shiftOn(schedule, new Date(now.getFullYear(), now.getMonth(), date));
+    const shift = shiftOn(new Date(now.getFullYear(), now.getMonth(), date), byDay);
     if (shift === null) continue;
     result.scheduledMs += paidWithin(shift, first, last);
     result.workedMs += paidWithin(shift, first, Math.min(last, now.getTime()));
@@ -326,18 +333,20 @@ export function monthWorkTargetDate(
   schedule: WorkSchedule,
   targetFraction: number,
   now: Date,
+  monthProgress = monthWorkProgress(schedule, now),
 ): Date | null {
   if (!Number.isFinite(targetFraction) || targetFraction <= 0 || targetFraction > 1) return null;
-  const { scheduledMs } = monthWorkProgress(schedule, now);
+  const { scheduledMs } = monthProgress;
   if (scheduledMs <= 0) return null;
 
   const first = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
   const last = new Date(now.getFullYear(), now.getMonth() + 1, 1).getTime();
   const days = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+  const byDay = sessionMap(schedule);
   let remaining = scheduledMs * targetFraction;
 
   for (let date = 0; date <= days; date += 1) {
-    const shift = shiftOn(schedule, new Date(now.getFullYear(), now.getMonth(), date));
+    const shift = shiftOn(new Date(now.getFullYear(), now.getMonth(), date), byDay);
     if (shift === null) continue;
     const paid = paidWithin(shift, first, last);
     if (paid <= 0) continue;
@@ -366,10 +375,11 @@ export function workDoneAt(schedule: WorkSchedule, workMs: number, now: Date): D
   let remaining = workMs - skippedWeeks * weekMs;
   const from = new Date(now);
   from.setDate(from.getDate() + skippedWeeks * 7);
+  const byDay = sessionMap(schedule);
   for (let offset = -1; offset < MAX_DAYS_TO_WALK; offset += 1) {
     const shift = shiftOn(
-      schedule,
       new Date(from.getFullYear(), from.getMonth(), from.getDate() + offset),
+      byDay,
     );
     if (shift === null) continue;
     const start = Math.max(shift.start.getTime(), from.getTime());

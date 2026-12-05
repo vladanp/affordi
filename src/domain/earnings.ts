@@ -18,15 +18,15 @@ const MS_PER_HOUR = 3_600_000;
 const MS_PER_WEEK = HOURS_PER_WEEK * MS_PER_HOUR;
 
 export const rateUnits = ['second', 'minute', 'hour', 'day'] as const;
-export type RateUnit = (typeof rateUnits)[number];
+type RateUnit = (typeof rateUnits)[number];
 export const totalPeriods = ['week', 'month', 'year'] as const;
-export type TotalPeriod = (typeof totalPeriods)[number];
+type TotalPeriod = (typeof totalPeriods)[number];
 
 /**
  * Pay over the same week, spread two ways: over all 168 hours of the week, or
  * only over working time. A week, month, and year are the same either way.
  */
-export interface EarningRates {
+interface EarningRates {
   aroundTheClock: Record<RateUnit, number>;
   atWork: Record<RateUnit, number>;
   totals: Record<TotalPeriod, number>;
@@ -64,7 +64,7 @@ export function calculateEarningRates(settings: AffordiSettings): EarningRates |
   };
 }
 
-export interface EarnedToday {
+interface EarnedToday {
   /** Pay earned since midnight at the around the clock rate. */
   aroundTheClock: number;
   /** Pay earned during today's working time at the hourly rate. */
@@ -72,7 +72,7 @@ export interface EarnedToday {
   progress: WorkProgress;
 }
 
-export interface EarnedThisMonth {
+interface EarnedThisMonth {
   /** This month's pay in proportion to the work done so far this month. */
   amount: number;
   /** The total scheduled pay this calendar month. */

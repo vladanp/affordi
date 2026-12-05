@@ -38,8 +38,8 @@ function gzipTotal(extension, entries = assets) {
  * count. Lighthouse checks what users notice: how fast the page paints and responds.
  *
  * The first screen's script is inlined in the HTML and runs before anything paints, so it is
- * reported on its own. Copy in languages other than English loads on demand and counts only
- * toward the total.
+ * reported on its own. Post-setup views, dialogs, and copy in languages other than English load
+ * on demand and count only toward the total.
  */
 const kibibytes = (bytes) => `${(bytes / 1024).toFixed(1)} KiB`;
 console.log(

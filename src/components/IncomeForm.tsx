@@ -1,5 +1,8 @@
 import { useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { ArrowLeft, ArrowRight, Eye, EyeOff } from 'lucide-react';
+import ArrowLeft from 'lucide-react/icons/arrow-left';
+import ArrowRight from 'lucide-react/icons/arrow-right';
+import Eye from 'lucide-react/icons/eye';
+import EyeOff from 'lucide-react/icons/eye-off';
 
 import { isPayFrequency, payFrequencies } from '../domain/calculations';
 import {
@@ -35,6 +38,7 @@ interface IncomeFormBaseProps {
 
 interface SetupIncomeFormProps extends IncomeFormBaseProps {
   mode?: 'setup';
+  onStepAdvance?: () => void;
 }
 
 interface EditIncomeFormProps extends IncomeFormBaseProps {
@@ -641,6 +645,7 @@ export function IncomeForm(props: IncomeFormProps) {
       if (form !== null) focusInvalid(form, stepErrors, false);
       return;
     }
+    if (props.mode !== 'edit') props.onStepAdvance?.();
     setStep('schedule');
   }
 

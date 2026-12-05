@@ -11,7 +11,7 @@ const MAX_BILL_ENTRIES = 120;
 const RECENT_MONTHS = 12;
 
 /** What a bill came to in one month, saved as YYYY-MM. */
-export interface BillEntry {
+interface BillEntry {
   month: string;
   amount: number;
 }
@@ -186,14 +186,16 @@ export function monthlyBillTotals(
   });
 }
 
-/** What bills cost in a typical month: the average of recorded monthly totals in the last year. */
-export function averageMonthlyBills(bills: readonly Bill[], now: Date): number {
-  const recorded = monthlyBillTotals(bills, now).flatMap(({ total }) =>
-    total === null ? [] : [total],
-  );
+function averageOfTotals(totals: readonly MonthTotal[]): number {
+  const recorded = totals.flatMap(({ total }) => (total === null ? [] : [total]));
   return recorded.length === 0
     ? 0
     : recorded.reduce((sum, total) => sum + total, 0) / recorded.length;
+}
+
+/** What bills cost in a typical month: the average of recorded monthly totals in the last year. */
+export function averageMonthlyBills(bills: readonly Bill[], now: Date): number {
+  return averageOfTotals(monthlyBillTotals(bills, now));
 }
 
 /** The last twelve months of bills, for the chart. */
@@ -204,7 +206,8 @@ export interface BillsSummary {
 }
 
 export function summarizeBills(bills: readonly Bill[], now: Date): BillsSummary {
-  return { average: averageMonthlyBills(bills, now), totals: monthlyBillTotals(bills, now) };
+  const totals = monthlyBillTotals(bills, now);
+  return { average: averageOfTotals(totals), totals };
 }
 
 /** Every retained month can be viewed, including sparse history older than ten calendar years. */

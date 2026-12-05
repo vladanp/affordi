@@ -1,4 +1,6 @@
-import { CalendarCheck, ChevronRight } from 'lucide-react';
+import { useMemo } from 'react';
+import CalendarCheck from 'lucide-react/icons/calendar-check';
+import ChevronRight from 'lucide-react/icons/chevron-right';
 
 import { averageMonthlyBills, type Bill } from '../domain/bills';
 import {
@@ -173,21 +175,29 @@ interface EarningsProps {
 export function Earnings({ bills, fixedCosts, settings }: EarningsProps) {
   const amountsHidden = settings.hideAmounts;
   const now = useNow(TICK_MS);
+  const year = now.getFullYear();
+  const monthIndex = now.getMonth();
   const copy = createTranslator(settings.language);
-  const rates = calculateEarningRates(settings);
+  const rates = useMemo(() => calculateEarningRates(settings), [settings]);
+  // Monthly bill averages and fixed cost totals change only when the calendar month or lists change.
+  const { billsAverage, monthlyCostsTotal } = useMemo(() => {
+    const monthReference = new Date(year, monthIndex, 1);
+    const average = averageMonthlyBills(bills, monthReference);
+    return {
+      billsAverage: average,
+      monthlyCostsTotal: monthlyFixedCosts(fixedCosts, monthReference) + average,
+    };
+  }, [bills, fixedCosts, year, monthIndex]);
   if (rates === null) return null;
 
   const { currency, language } = settings;
   const monthProgress = monthWorkProgress(settings, now);
   const today = calculateEarnedToday(settings, rates, now, monthProgress);
   const month = calculateEarnedThisMonth(settings, rates, now, monthProgress);
-  // Bills count at their average month, beside the fixed costs still paid this month.
-  const billsAverage = averageMonthlyBills(bills, now);
-  const monthlyCostsTotal = monthlyFixedCosts(fixedCosts, now) + billsAverage;
   const coverage = costsCoverage(month.amount, monthlyCostsTotal);
   const coveredDate =
     coverage !== null && month.total > 0
-      ? monthWorkTargetDate(settings, coverage.total / month.total, now)
+      ? monthWorkTargetDate(settings, coverage.total / month.total, now, monthProgress)
       : null;
   const coveredNote =
     coveredDate === null || coverage === null

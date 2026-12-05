@@ -24,7 +24,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - name: Set up toolchain from mise.toml
-        uses: jdx/mise-action@90f833d396d0cc3674b631d2d225e306476c303a # v5.2.10
+        uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
       - name: Check commit messages
@@ -35,6 +35,7 @@ jobs:
         run: pnpm exec commitlint --from "$BASE_SHA" --to "$HEAD_SHA" --verbose
       - name: Check pushed commit title
         if: github.event_name == 'push'
+        shell: bash
         run: git log -1 --pretty=%s | pnpm exec commitlint --verbose
       - name: Run formatting, lint, types, tests, build, bundle, and PWA checks
         run: pnpm run verify
@@ -71,7 +72,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     container:
-      image: mcr.microsoft.com/playwright:v1.65.1-noble@sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579
+      image: mcr.microsoft.com/playwright:v1.65.2-noble@sha256:d25b33f3d4d72b7cdc149823ebe8ced8df5d9cd2ceb543cfc92e1bfac071d2e5
       # Match GitHub's mounted home/workspace owner so Firefox can start.
       options: --ipc=host --user 1001
       volumes:
@@ -84,7 +85,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Set up toolchain from mise.toml
-        uses: jdx/mise-action@90f833d396d0cc3674b631d2d225e306476c303a # v5.2.10
+        uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
       - name: Verify bundled browsers and screenshot font
@@ -125,7 +126,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     container:
-      image: mcr.microsoft.com/playwright:v1.65.1-noble@sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579
+      image: mcr.microsoft.com/playwright:v1.65.2-noble@sha256:d25b33f3d4d72b7cdc149823ebe8ced8df5d9cd2ceb543cfc92e1bfac071d2e5
       options: --ipc=host
       volumes:
         - /usr/share/fonts/truetype/dejavu:/usr/share/fonts/truetype/dejavu:ro
@@ -137,7 +138,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Set up toolchain from mise.toml
-        uses: jdx/mise-action@90f833d396d0cc3674b631d2d225e306476c303a # v5.2.10
+        uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
       - name: Download validated production build
@@ -175,7 +176,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - name: Set up toolchain from mise.toml
-        uses: jdx/mise-action@90f833d396d0cc3674b631d2d225e306476c303a # v5.2.10
+        uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
       - name: Create GitHub release
@@ -200,7 +201,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Set up toolchain from mise.toml
-        uses: jdx/mise-action@90f833d396d0cc3674b631d2d225e306476c303a # v5.2.10
+        uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
       - name: Download validated production build

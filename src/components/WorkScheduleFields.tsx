@@ -9,7 +9,7 @@ import {
 } from '../domain/schedule';
 import { FieldError } from './FieldError';
 
-export interface ScheduleValues {
+interface ScheduleValues {
   workStart: string;
   workEnd: string;
   workDays: readonly Weekday[];
@@ -87,10 +87,17 @@ function derivedWeeklyHours(values: ScheduleValues): number | null {
   return scheduleHours(candidate).weeklyHours;
 }
 
+const hoursFormats = new Map<string, Intl.NumberFormat>();
+
 function formatHours(hours: number, locale: string): string {
-  return new Intl.NumberFormat(locale, {
-    maximumFractionDigits: Number.isInteger(hours) ? 0 : 1,
-  }).format(hours);
+  const digits = Number.isInteger(hours) ? 0 : 1;
+  const key = `${locale}|${digits}`;
+  let format = hoursFormats.get(key);
+  if (format === undefined) {
+    format = new Intl.NumberFormat(locale, { maximumFractionDigits: digits });
+    hoursFormats.set(key, format);
+  }
+  return format.format(hours);
 }
 
 interface TimeFieldProps {

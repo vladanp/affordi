@@ -6,14 +6,12 @@ import {
   type KeyboardEvent,
 } from 'react';
 import { flushSync } from 'react-dom';
-import {
-  BarChart3,
-  ChevronDown,
-  ChevronLeft,
-  ChevronRight,
-  CornerDownLeft,
-  Pencil,
-} from 'lucide-react';
+import BarChart3 from 'lucide-react/icons/bar-chart-3';
+import ChevronDown from 'lucide-react/icons/chevron-down';
+import ChevronLeft from 'lucide-react/icons/chevron-left';
+import ChevronRight from 'lucide-react/icons/chevron-right';
+import CornerDownLeft from 'lucide-react/icons/corner-down-left';
+import Pencil from 'lucide-react/icons/pencil';
 
 import {
   billAmount,
