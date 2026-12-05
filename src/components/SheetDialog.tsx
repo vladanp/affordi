@@ -1,5 +1,5 @@
 import type { KeyboardEvent, ReactNode, SyntheticEvent } from 'react';
-import { X } from 'lucide-react';
+import X from 'lucide-react/icons/x';
 
 import type { Translator } from '../domain/i18n';
 import { MAX_ITEM_NAME_LENGTH } from '../domain/items';

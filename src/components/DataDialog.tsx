@@ -1,7 +1,9 @@
 import { useRef, useState } from 'react';
-import { Download, Upload } from 'lucide-react';
+import Download from 'lucide-react/icons/download';
+import Upload from 'lucide-react/icons/upload';
 import { createBackup, parseBackup, restoreBackup, type Backup } from '../domain/backup';
 import type { Translator } from '../domain/i18n';
+import { loadSettings } from '../domain/storage';
 import { withStorageLock } from '../domain/storageSync';
 import { SheetDialog } from './SheetDialog';
 
@@ -28,7 +30,7 @@ export function DataDialog({ copy, onClose }: { copy: Translator; onClose: () =>
   const [pending, setPending] = useState<Backup | null>(null);
   const [error, setError] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
-  const available = createBackup() !== null;
+  const available = loadSettings() !== null;
 
   async function readFile(file: File | undefined) {
     setError(false);

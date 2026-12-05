@@ -6,7 +6,8 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react';
-import { ChevronRight, Plus } from 'lucide-react';
+import ChevronRight from 'lucide-react/icons/chevron-right';
+import Plus from 'lucide-react/icons/plus';
 
 import { formatWorkDuration } from '../domain/duration';
 import { formatRate } from '../domain/earningsText';

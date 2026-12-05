@@ -275,7 +275,7 @@ export function payLeftAfter(costs: number, settings: IncomeSettings): PayLeft |
 }
 
 /** How much of this month's costs the pay earned so far covers. */
-export interface CostsCoverage {
+interface CostsCoverage {
   covered: number;
   total: number;
   /** The covered part, from 0 to 1. */

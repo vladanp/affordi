@@ -1,5 +1,10 @@
 import { useEffect, useRef, useState, type FormEvent, type RefObject } from 'react';
-import { ArrowLeftRight, CalendarClock, Check, Plus, Repeat, X } from 'lucide-react';
+import ArrowLeftRight from 'lucide-react/icons/arrow-left-right';
+import CalendarClock from 'lucide-react/icons/calendar-clock';
+import Check from 'lucide-react/icons/check';
+import Plus from 'lucide-react/icons/plus';
+import Repeat from 'lucide-react/icons/repeat';
+import X from 'lucide-react/icons/x';
 
 import type { Bill } from '../domain/bills';
 import {
@@ -266,7 +271,7 @@ function calculateContext(
   disposable: boolean,
   now: Date,
 ) {
-  const left = summarizeMonth(fixedCosts, bills, settings, now)?.left ?? 0;
+  const left = disposable ? (summarizeMonth(fixedCosts, bills, settings, now)?.left ?? 0) : 0;
   const noDisposable = disposable && left <= 0;
   const resultSettings: AffordiSettings = disposable
     ? { ...settings, netIncome: left, payFrequency: 'monthly' }

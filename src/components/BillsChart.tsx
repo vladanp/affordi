@@ -1,5 +1,5 @@
 import { useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
-import { ChevronDown } from 'lucide-react';
+import ChevronDown from 'lucide-react/icons/chevron-down';
 
 import { billAmount, type Bill, type BillsSummary } from '../domain/bills';
 import type { Translator } from '../domain/i18n';

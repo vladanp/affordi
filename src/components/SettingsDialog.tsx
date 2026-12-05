@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { ChevronRight, HardDrive, RotateCcw } from 'lucide-react';
+import ChevronRight from 'lucide-react/icons/chevron-right';
+import HardDrive from 'lucide-react/icons/hard-drive';
+import RotateCcw from 'lucide-react/icons/rotate-ccw';
 
 import { createTranslator, type Locale } from '../domain/i18n';
 import type { AffordiSettings } from '../domain/storage';

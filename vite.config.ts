@@ -13,6 +13,77 @@ function contentSecurityPolicyHash(source: string): string {
   return `'sha256-${createHash('sha256').update(source).digest('base64')}'`;
 }
 
+function exportSpecifiersToGetters(specifiers: string): string {
+  return specifiers
+    .split(',')
+    .map((spec) => spec.trim())
+    .filter(Boolean)
+    .map((spec) => {
+      const [local, exported] = spec.split(/\s+as\s+/);
+      return `get ${exported ?? local}(){return ${local}}`;
+    })
+    .join(',');
+}
+
+function importSpecifiersToBindings(specifiers: string): string {
+  return specifiers
+    .split(',')
+    .map((spec) => spec.trim())
+    .filter(Boolean)
+    .map((spec) => {
+      const [imported, local] = spec.split(/\s+as\s+/);
+      return local === undefined ? imported : `${imported}:${local}`;
+    })
+    .join(',');
+}
+
+interface BundleChunkLike {
+  code: string;
+  exports: string[];
+  fileName: string;
+  imports: string[];
+  type: 'chunk';
+}
+
+function bridgeInlinedEntryExports(
+  scriptSource: string,
+  entryScript: BundleChunkLike,
+  bundle: Readonly<Record<string, BundleChunkLike | { type: 'asset' }>>,
+): string {
+  const dependentChunks = Object.values(bundle).flatMap((entry) =>
+    entry.type === 'chunk' && entry !== entryScript && entry.imports.includes(entryScript.fileName)
+      ? [entry]
+      : [],
+  );
+  if (dependentChunks.length === 0 && entryScript.exports.length === 0) return scriptSource;
+  const exportMatch = scriptSource.match(/export\s*\{([^}]*)\}\s*;?\s*$/);
+  if (exportMatch === null) {
+    throw new Error('Could not rewrite exports of the inlined entry script.');
+  }
+  const getters = exportSpecifiersToGetters(exportMatch[1]!);
+  const entryBase = basename(entryScript.fileName);
+  const escapedBase = entryBase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const namedImportRe = new RegExp(
+    `import\\s*\\{([^}]*)\\}\\s*from\\s*["'\`]\\.\\/${escapedBase}["'\`]\\s*;?`,
+    'g',
+  );
+  const sideEffectImportRe = new RegExp(`import\\s*["'\`]\\.\\/${escapedBase}["'\`]\\s*;?`, 'g');
+  for (const chunk of dependentChunks) {
+    chunk.code = chunk.code
+      .replace(
+        namedImportRe,
+        (_match: string, specifiers: string) =>
+          `const{${importSpecifiersToBindings(specifiers)}}=globalThis.__affordiEntry;`,
+      )
+      .replace(sideEffectImportRe, '');
+    if (chunk.code.includes(entryBase)) {
+      throw new Error(`Unrewritten import of inlined entry in ${chunk.fileName}.`);
+    }
+    chunk.imports = chunk.imports.filter((file) => file !== entryScript.fileName);
+  }
+  return `${scriptSource.slice(0, exportMatch.index)}Object.defineProperty(globalThis,"__affordiEntry",{value:{${getters}}});`;
+}
+
 function inlineEntryAssets(): Plugin {
   let scriptHash: string | null = null;
   let styleHash: string | null = null;
@@ -51,6 +122,7 @@ function inlineEntryAssets(): Plugin {
         for (const importedFile of [...entryScript.imports, ...entryScript.dynamicImports]) {
           scriptSource = scriptSource.replaceAll(`./${basename(importedFile)}`, `/${importedFile}`);
         }
+        scriptSource = bridgeInlinedEntryExports(scriptSource, entryScript, bundle);
         scriptSource = scriptSource.replaceAll('</script', '<\\/script');
         const scriptTag = `<script type="module" crossorigin src="/${entryScript.fileName}"></script>`;
         if (!html.includes(scriptTag)) throw new Error('Could not locate the entry script tag.');

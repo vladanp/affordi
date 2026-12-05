@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { ChevronDown } from 'lucide-react';
+import ChevronDown from 'lucide-react/icons/chevron-down';
 
 import { formatWorkDuration } from '../domain/duration';
 import { formatProgress } from '../domain/earningsText';

@@ -1,4 +1,7 @@
-import { Coins, Tag, Wallet, type LucideIcon } from 'lucide-react';
+import Coins from 'lucide-react/icons/coins';
+import Tag from 'lucide-react/icons/tag';
+import Wallet from 'lucide-react/icons/wallet';
+import type { LucideIcon } from 'lucide-react/types';
 
 import type { Translator } from '../domain/i18n';
 import { pageNames, pages, type Page } from './pages';

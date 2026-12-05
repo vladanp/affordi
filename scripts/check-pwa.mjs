@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
 
 const root = new URL('../dist/', import.meta.url);
 const pathFor = (name) => new URL(name, root);
@@ -129,6 +129,22 @@ assert(
   /\[[^\]]+\]\(https:\/\/[^)]+\)/.test(llmsText),
   'llms.txt must link to the site or its supporting documentation',
 );
+
+const assetFiles = new Set(await readdir(pathFor('assets/')));
+const jsAssets = [...assetFiles].filter((file) => file.endsWith('.js'));
+const jsContents = await Promise.all(
+  jsAssets.map((file) => readFile(pathFor(`assets/${file}`), 'utf8')),
+);
+for (const [index, code] of jsContents.entries()) {
+  const file = jsAssets[index];
+  for (const [, imported] of code.matchAll(/from\s*["'`]\.\/([^"'`]+\.js)["'`]/g)) {
+    assert(
+      assetFiles.has(imported),
+      `Emitted chunk assets/${file} imports missing assets/${imported}`,
+    );
+  }
+}
+
 console.log(
   'PWA artifacts valid: manifest, icons, service worker, HTML metadata, headers, and llms.txt.',
 );
