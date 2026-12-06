@@ -1,9 +1,11 @@
 import { useRef } from 'react';
 import ChevronDown from 'lucide-react/icons/chevron-down';
+import PieChart from 'lucide-react/icons/pie-chart';
 
 import { formatWorkDuration } from '../domain/duration';
 import { formatProgress } from '../domain/earningsText';
 import {
+  isFixedCostDue,
   isPaidOff,
   isScheduled,
   MAX_FIXED_COSTS,
@@ -24,6 +26,7 @@ import { formatIncomePercentage } from '../domain/priceText';
 import type { AffordiSettings } from '../domain/storage';
 import { afterStorageSave, mergeChanges } from '../domain/storageSync';
 import { FixedCostDialog } from './FixedCostDialog';
+import { FixedCostsChart } from './FixedCostsChart';
 import { ItemRow, ListHeading, Money, useEditDialog, type OverviewPeriod } from './MonthlyCosts';
 
 const MONTHS_PER_YEAR = 12;
@@ -217,6 +220,7 @@ export function FixedCostsSection({
   const loans = summarizeLoans(fixedCosts, now);
   const sorted = sortFixedCosts(fixedCosts, now);
   const activeCosts = sorted.filter((cost) => !isPaidOff(cost, now));
+  const hasDueCosts = activeCosts.some((cost) => isFixedCostDue(cost, now));
   const endedCosts = sorted.filter((cost) => isPaidOff(cost, now));
   const openEndedByDefault =
     activeCosts.length === 0 || endedCosts.some((cost) => cost.id === dialog.changedId);
@@ -282,6 +286,30 @@ export function FixedCostsSection({
             />
           ))}
         </ul>
+      )}
+      {hasDueCosts && (
+        <details className="bills-chart-disclosure fixed-costs-chart-disclosure">
+          <summary>
+            <span className="disclosure-title">
+              <PieChart aria-hidden="true" size={18} strokeWidth={2} />
+              {copy.t('fixedCosts.chartTitle')}
+            </span>
+            <ChevronDown
+              aria-hidden="true"
+              className="disclosure-chevron"
+              size={18}
+              strokeWidth={2}
+            />
+          </summary>
+          <FixedCostsChart
+            copy={copy}
+            fixedCosts={fixedCosts}
+            hidden={hidden}
+            now={now}
+            period={period}
+            settings={settings}
+          />
+        </details>
       )}
       {endedCosts.length > 0 && (
         <details className="ended-costs-disclosure" open={openEndedByDefault || undefined}>

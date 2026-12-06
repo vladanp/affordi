@@ -37,20 +37,28 @@ test.describe('Affordi earnings', () => {
       'page',
     );
     const amounts = page.locator('.live-amount');
-    await expect(amounts).toHaveText(['€51.13', '€1,960.22 of €3,000.00', '€49.45']);
+    await expect(amounts).toHaveText(['€51.13', '€1,960.22 of €3,000.00']);
     const status = page.locator('.earnings-status');
     await expect(status).toHaveText('Working until 5:00 PM · 5 hours left');
     await expect(page.getByText('65%', { exact: true })).toBeVisible();
 
     await page.clock.runFor(60_000);
-    await expect(amounts).toHaveText(['€51.42', '€1,960.51 of €3,000.00', '€49.51']);
+    await expect(amounts).toHaveText(['€51.42', '€1,960.51 of €3,000.00']);
     await expect(status).toHaveText('Working until 5:00 PM · 4 hours and 59 minutes left');
 
+    await page.getByRole('radio', { name: '24/7' }).check();
+    await expect(amounts).toHaveText(['€49.51', '€1,960.51 of €3,000.00']);
+    await expect(status).toContainText('11 hours and 59 minutes left');
+
     const table = page.getByRole('table', { name: 'Average pay rates' });
+    await expect(table.getByRole('columnheader', { name: '24/7' })).toBeVisible();
+    await expect(table.getByRole('columnheader', { name: 'At work' })).toBeVisible();
     await expect(table.getByRole('row', { name: /^Per hour/ })).toHaveText(/€4\.12\s*€17\.31/);
     await expect(table.getByRole('row', { name: /^Per month/ })).toHaveText(/€3,000\.00/);
     // Axe waits on timers, so the paused clock runs again for the audit.
     await page.clock.resume();
+    await expectAccessible(page);
+    await page.getByRole('radio', { name: 'At work' }).check();
     await expectAccessible(page);
   });
 
@@ -61,11 +69,7 @@ test.describe('Affordi earnings', () => {
     await page.getByRole('button', { name: 'Hide amounts' }).click();
     const earnings = page.getByRole('region', { name: 'How much do you earn?' });
     await expect(earnings.getByText(/€/)).toHaveCount(0);
-    await expect(page.locator('.live-amount')).toHaveText([
-      '••••Hidden',
-      '••••Hidden',
-      '••••Hidden',
-    ]);
+    await expect(page.locator('.live-amount')).toHaveText(['••••Hidden', '••••Hidden']);
     await expect(earnings.getByText(/^\d+%$/)).toBeVisible();
     await expectAccessible(page);
 

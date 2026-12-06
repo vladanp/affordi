@@ -4,7 +4,7 @@ import { completeSetup, waitForStillness } from './helpers';
 
 test.use({ timezoneId: 'UTC', reducedMotion: 'reduce' });
 async function monthly(page: Page) {
-  await page.getByRole('link', { name: 'Monthly', exact: true }).click();
+  await page.getByRole('link', { name: 'Budget', exact: true }).click();
 }
 async function addCost(page: Page, name: string, amount: string) {
   await page.getByRole('button', { name: 'Add fixed cost', exact: true }).click();
@@ -183,8 +183,18 @@ test('backs up and reviews replacement data entirely on the device', async ({ pa
   await expect(page.getByRole('dialog')).toHaveCount(0);
 });
 
-test('requires an explicit currency denomination change', async ({ page }) => {
+test('converts all saved data with an exchange rate or keeps raw numbers when switching currency', async ({
+  page,
+}) => {
   await completeSetup(page);
+  await monthly(page);
+  await addCost(page, 'Rent', '950');
+  await page.getByRole('button', { name: 'Add bill', exact: true }).click();
+  await page.getByRole('dialog').getByLabel('Name', { exact: true }).fill('Power');
+  await page.getByRole('dialog').getByLabel('Amount', { exact: true }).fill('100');
+  await page.getByRole('dialog').getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await page.getByRole('radio', { name: 'RSD', exact: true }).check();
   await page.getByRole('button', { name: 'Save', exact: true }).click();
@@ -193,15 +203,36 @@ test('requires an explicit currency denomination change', async ({ page }) => {
       () => JSON.parse(localStorage.getItem('affordi.settings.v1')!).settings.currency,
     ),
   ).toBe('EUR');
+  await expect(page.getByRole('radio', { name: 'Convert amounts' })).toBeChecked();
+  await page.getByRole('textbox', { name: 'Exchange rate' }).fill('117');
+  await expect(page.locator('.currency-rate-preview')).toContainText('11,700');
+  await page.getByRole('button', { name: 'Convert & save', exact: true }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect
+    .poll(() =>
+      page.evaluate(() => ({
+        settings: JSON.parse(localStorage.getItem('affordi.settings.v1')!).settings,
+        fixedCost: JSON.parse(localStorage.getItem('affordi.fixedCosts.v1')!).fixedCosts[0].amount,
+        bill: JSON.parse(localStorage.getItem('affordi.bills.v1')!).bills[0].entries[0].amount,
+      })),
+    )
+    .toMatchObject({
+      settings: { currency: 'RSD', netIncome: 351000 },
+      fixedCost: 111150,
+      bill: 11700,
+    });
+
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await page.getByRole('radio', { name: 'USD', exact: true }).check();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.getByRole('radio', { name: 'Keep numbers' }).check();
   await expect(page.getByText(/Numbers stay the same/)).toBeVisible();
   await page.getByRole('button', { name: 'Change denomination', exact: true }).click();
   await expect
     .poll(() =>
-      page.evaluate(
-        () => JSON.parse(localStorage.getItem('affordi.settings.v1')!).settings.currency,
-      ),
+      page.evaluate(() => JSON.parse(localStorage.getItem('affordi.settings.v1')!).settings),
     )
-    .toBe('RSD');
+    .toMatchObject({ currency: 'USD', netIncome: 351000 });
 });
 
 test('keeps result, masking, and page navigation reading positions steady', async ({ page }) => {

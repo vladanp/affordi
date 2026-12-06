@@ -241,8 +241,8 @@ export default defineConfig({
             icons: [{ src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' }],
           },
           {
-            name: 'Monthly',
-            short_name: 'Monthly',
+            name: 'Budget',
+            short_name: 'Budget',
             url: '/#monthly',
             icons: [{ src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' }],
           },

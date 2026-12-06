@@ -210,3 +210,256 @@
   border-radius: 0;
   box-shadow: none;
 }
+
+/* Fixed costs donut chart, ranked share bars, and upcoming commitment timeline */
+.fixed-costs-chart-card {
+  container-type: inline-size;
+  display: grid;
+  gap: 1.125rem;
+  border-top: 1px solid var(--color-line);
+  padding: 1rem 1.2rem 1.2rem;
+}
+
+.fixed-costs-breakdown {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  align-items: center;
+}
+
+@container (min-width: 26rem) {
+  .fixed-costs-breakdown {
+    grid-template-columns: 9.75rem minmax(0, 1fr);
+    gap: 1.25rem;
+  }
+}
+
+.fixed-costs-donut-wrap {
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: 9.75rem;
+  block-size: 9.75rem;
+  justify-self: center;
+}
+
+.fixed-costs-donut {
+  inline-size: 100%;
+  block-size: 100%;
+  transform: rotate(-90deg);
+}
+
+.fixed-costs-donut-track {
+  fill: none;
+  stroke: var(--color-sunken);
+  stroke-width: 12;
+}
+
+.fixed-costs-donut-slice {
+  fill: none;
+  stroke: var(--bill-color, var(--color-muted));
+  stroke-width: 12;
+  transition:
+    opacity 160ms ease,
+    stroke-width 160ms ease;
+}
+
+.fixed-costs-donut-slice[data-active] {
+  stroke-width: 14;
+}
+
+.fixed-costs-donut-slice[data-dimmed] {
+  opacity: 0.35;
+}
+
+.fixed-costs-donut-center {
+  position: absolute;
+  inset: 1.45rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.1rem;
+  text-align: center;
+  pointer-events: none;
+}
+
+.fixed-costs-donut-value {
+  color: var(--color-ink);
+  font-size: 0.875rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.fixed-costs-donut-label {
+  max-inline-size: 100%;
+  overflow: hidden;
+  color: var(--color-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fixed-costs-bars {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fixed-cost-bar-button {
+  display: grid;
+  gap: 0.3rem;
+  inline-size: 100%;
+  min-height: 2.5rem;
+  border: 0;
+  border-radius: var(--radius-chip);
+  background: transparent;
+  padding: 0.35rem 0.5rem;
+  text-align: start;
+  transition: background-color 140ms ease;
+}
+
+@media (hover: hover) {
+  .fixed-cost-bar-button:hover {
+    background: var(--color-sunken);
+  }
+}
+
+.fixed-cost-bar-button[data-active] {
+  background: var(--color-sunken);
+}
+
+.fixed-cost-bar-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+}
+
+.fixed-cost-bar-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-inline-size: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.fixed-cost-bar-meta {
+  display: inline-flex;
+  flex: none;
+  align-items: baseline;
+  gap: 0.45rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.fixed-cost-bar-amount {
+  color: var(--color-ink);
+  font-weight: 650;
+}
+
+.fixed-cost-bar-share {
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.fixed-cost-bar-track {
+  display: block;
+  overflow: hidden;
+  block-size: 0.375rem;
+  border-radius: 999px;
+  background: var(--color-sunken);
+}
+
+.fixed-cost-bar-fill {
+  display: block;
+  block-size: 100%;
+  min-inline-size: 2px;
+  max-inline-size: 100%;
+  border-radius: inherit;
+  background: var(--bill-color, var(--color-muted));
+  transition: inline-size 240ms var(--ease-out);
+}
+
+.fixed-cost-bar-fill-timeline {
+  background: var(--color-accent);
+}
+
+.fixed-costs-timeline {
+  display: grid;
+  gap: 0.75rem;
+  border-top: 1px solid var(--color-line);
+  padding-top: 1rem;
+}
+
+.fixed-costs-timeline-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 0.75rem;
+}
+
+.fixed-costs-timeline-head h3 {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 650;
+}
+
+.fixed-costs-split {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.fixed-costs-milestones {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fixed-costs-milestone {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.fixed-costs-milestone-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.fixed-costs-milestone-month {
+  font-weight: 650;
+}
+
+.fixed-costs-milestone-amount {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.fixed-costs-milestone-note {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+  line-height: 1.35;
+}

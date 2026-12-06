@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState, type FormEvent, type RefObject } from 'react';
-import ArrowLeftRight from 'lucide-react/icons/arrow-left-right';
 import CalendarClock from 'lucide-react/icons/calendar-clock';
 import Check from 'lucide-react/icons/check';
 import Plus from 'lucide-react/icons/plus';
@@ -18,7 +17,7 @@ import { formatRate } from '../domain/earningsText';
 import { MAX_FIXED_COSTS, type FixedCost } from '../domain/fixedCosts';
 import { createTranslator, type Translator } from '../domain/i18n';
 import { formatDecimalInput } from '../domain/input';
-import { formatCurrency, getCurrencySymbol } from '../domain/locale';
+import { formatWholeCurrency, getCurrencySymbol } from '../domain/locale';
 import { summarizeMonth } from '../domain/monthly';
 import {
   describeAnnouncement,
@@ -32,6 +31,7 @@ import type { AffordiSettings } from '../domain/storage';
 import { afterStorageSave } from '../domain/storageSync';
 import { FixedCostDialog, type FixedCostDraft } from './FixedCostDialog';
 import { HiddenAmount } from './HiddenAmount';
+import { Segmented } from './Segmented';
 import { useDecimalInput } from './useDecimalInput';
 import { useNow } from './useNow';
 
@@ -194,29 +194,23 @@ function ResultPanel({
 interface TimeResultPanelProps {
   copy: Translator;
   hidden: boolean;
-  hourlyLabel: string | null;
   result: TimeResult;
   resultRef: RefObject<HTMLDivElement | null>;
 }
 
 /** The money earned for a given number of hours, shown in reverse mode. */
-function TimeResultPanel({ copy, hidden, hourlyLabel, result, resultRef }: TimeResultPanelProps) {
+function TimeResultPanel({ copy, hidden, result, resultRef }: TimeResultPanelProps) {
   return (
     <div className="result-card" id="calculator-result" ref={resultRef}>
       <p className="result-primary">
         {hidden ? <HiddenAmount copy={copy} /> : result.formattedAmount}
       </p>
       <div className="result-context">
-        <div className="result-meta-lines">
-          <p className="result-approx" aria-hidden={result.secondary === null}>
-            {result.secondary === null ? '\u00a0' : `≈ ${result.secondary}`}
-          </p>
-          {hourlyLabel !== null && (
-            <p className="result-note">
-              <span>{hidden ? <HiddenAmount copy={copy} /> : hourlyLabel}</span>
-            </p>
-          )}
-        </div>
+        {result.secondary !== null && (
+          <div className="result-meta-lines">
+            <p className="result-approx">≈ {result.secondary}</p>
+          </div>
+        )}
         <ShareBlock
           share={result.share}
           shareMultiple={result.shareMultiple}
@@ -227,23 +221,34 @@ function TimeResultPanel({ copy, hidden, hourlyLabel, result, resultRef }: TimeR
   );
 }
 
-interface EmptyRateBadgeProps {
+interface CalculatorLeadProps {
   copy: Translator;
   hidden: boolean;
   hourlyLabel: string | null;
+  mode: CalculatorMode;
 }
 
-/** Quiet hourly rate indicator shown while no price or hours are entered yet. */
-function EmptyRateBadge({ copy, hidden, hourlyLabel }: EmptyRateBadgeProps) {
-  if (hourlyLabel === null) return null;
+/** Concise explanation of what the calculator computes, paired with the active hourly rate. */
+function CalculatorLead({ copy, hidden, hourlyLabel, mode }: CalculatorLeadProps) {
   return (
-    <p className="calculator-rate-pill">
-      {hidden ? (
+    <p className="calculator-lead">
+      <span>{copy.t(mode === 'price' ? 'calculator.priceLead' : 'calculator.timeLead')}</span>
+      {hourlyLabel !== null && (
         <>
-          <HiddenAmount copy={copy} /> / {copy.t('calculator.hoursUnit')}
+          {' '}
+          <span aria-hidden="true" className="calculator-lead-dot">
+            ·
+          </span>{' '}
+          <span className="calculator-lead-rate">
+            {hidden ? (
+              <>
+                <HiddenAmount copy={copy} /> / {copy.t('calculator.hoursUnit')}
+              </>
+            ) : (
+              hourlyLabel
+            )}
+          </span>
         </>
-      ) : (
-        hourlyLabel
       )}
     </p>
   );
@@ -393,7 +398,6 @@ function useCalculator({ settings, bills = emptyBills, fixedCosts = emptyCosts }
     noDisposable,
     inputError,
     spokenResult,
-    resultSettings,
     hourlyLabel,
   };
 }
@@ -490,7 +494,7 @@ function PresetControls({
                 onClick={() => onSelectValue(formatDecimalInput(amount, settings.language, 0))}
                 type="button"
               >
-                {formatCurrency(amount, settings.currency, copy.locale).replace(/\.00|,00/, '')}
+                {formatWholeCurrency(amount, settings.currency, copy.locale)}
               </button>
             ))}
           </div>
@@ -661,7 +665,6 @@ interface CalculatorOutputProps {
   canSaveFixedCost: boolean;
   copy: Translator;
   hidden: boolean;
-  hourlyLabel: string | null;
   noDisposable: boolean;
   numericValue: number | null;
   onSaveAsFixedCost: (opener: HTMLButtonElement) => void;
@@ -675,7 +678,6 @@ function CalculatorOutput({
   canSaveFixedCost,
   copy,
   hidden,
-  hourlyLabel,
   noDisposable,
   numericValue,
   onSaveAsFixedCost,
@@ -702,13 +704,7 @@ function CalculatorOutput({
         />
       )}
       {timeResult !== null && (
-        <TimeResultPanel
-          copy={copy}
-          hidden={hidden}
-          hourlyLabel={hourlyLabel}
-          result={timeResult}
-          resultRef={resultRef}
-        />
+        <TimeResultPanel copy={copy} hidden={hidden} result={timeResult} resultRef={resultRef} />
       )}
     </div>
   );
@@ -726,35 +722,39 @@ export function Calculator(props: CalculatorProps) {
   );
   const hasResult = calc.priceResult !== null || calc.timeResult !== null;
   const showOutput = hasResult || (calc.noDisposable && calc.numericValue !== null);
-  const quickAmounts = quickPricePresets(calc.noDisposable ? settings : calc.resultSettings);
-  const swapLabel = calc.copy.t(
-    calc.mode === 'price' ? 'calculator.swapToTime' : 'calculator.swapToPrice',
-  );
-
-  function toggleMode() {
-    calc.setMode((current) => (current === 'price' ? 'time' : 'price'));
-    calc.priceInputRef.current?.focus();
-  }
+  // Keep quick-price shortcuts anchored to saved income so disposable mode never shifts them.
+  const quickAmounts = quickPricePresets(settings);
 
   return (
     <section aria-labelledby="calculator-title" className="calculator">
       <div className="calculator-stage">
         <div className="calculator-entry">
-          <div className="calculator-heading">
+          <div className="calculator-header">
             <h1 id="calculator-title" tabIndex={-1}>
               {calc.copy.t(calc.mode === 'price' ? 'calculator.title' : 'calculator.timeTitle')}
             </h1>
-            <button
-              aria-label={swapLabel}
-              aria-pressed={calc.mode === 'time'}
-              className="pill-button round-button swap-mode-button"
-              data-active={calc.mode === 'time' || undefined}
-              onClick={toggleMode}
-              title={swapLabel}
-              type="button"
-            >
-              <ArrowLeftRight aria-hidden="true" size={18} strokeWidth={2} />
-            </button>
+            <CalculatorLead
+              copy={calc.copy}
+              hidden={settings.hideAmounts}
+              hourlyLabel={calc.hourlyLabel}
+              mode={calc.mode}
+            />
+          </div>
+
+          <div
+            aria-label={calc.copy.t('calculator.modeLabel')}
+            className="calculator-mode-toggle"
+            role="group"
+          >
+            <Segmented
+              name="calculatorMode"
+              onChange={calc.setMode}
+              options={[
+                { label: calc.copy.t('calculator.swapToPrice'), value: 'price' },
+                { label: calc.copy.t('calculator.swapToTime'), value: 'time' },
+              ]}
+              value={calc.mode}
+            />
           </div>
 
           <CalculatorForm
@@ -786,14 +786,6 @@ export function Calculator(props: CalculatorProps) {
               </span>
             </label>
           )}
-
-          {!showOutput && (
-            <EmptyRateBadge
-              copy={calc.copy}
-              hidden={settings.hideAmounts}
-              hourlyLabel={calc.hourlyLabel}
-            />
-          )}
         </div>
 
         {showOutput && (
@@ -801,7 +793,6 @@ export function Calculator(props: CalculatorProps) {
             canSaveFixedCost={save.canSaveFixedCost}
             copy={calc.copy}
             hidden={settings.hideAmounts}
-            hourlyLabel={calc.hourlyLabel}
             noDisposable={calc.noDisposable}
             numericValue={calc.numericValue}
             onSaveAsFixedCost={save.openSaveDialog}

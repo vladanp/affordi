@@ -86,11 +86,7 @@ test.describe('UI screenshot audit', () => {
     await page.getByRole('link', { name: 'Earnings' }).click();
     // The hidden page is prerendered with these amounts, so wait until it actually shows.
     await expect(page.getByRole('heading', { name: 'How much do you earn?' })).toBeVisible();
-    await expect(page.locator('.live-amount')).toHaveText([
-      '€89.48',
-      '€1,998.57 of €3,000.00',
-      '€58.72',
-    ]);
+    await expect(page.locator('.live-amount')).toHaveText(['€89.48', '€1,998.57 of €3,000.00']);
 
     await attachScreenshot(page, testInfo, 'phone-earnings', true);
   });
@@ -167,7 +163,7 @@ test.describe('UI screenshot audit', () => {
     await page.reload();
 
     await expect(page.getByRole('heading', { name: 'What do you pay each month?' })).toBeVisible();
-    await expect(page.locator('.bill-month-total')).toHaveText('Total 2 of 3 €136.00');
+    await expect(page.locator('.bill-month-total')).toHaveText('Total 2 of 3 €118.00');
     await attachScreenshot(page, testInfo, 'phone-monthly', true);
   });
 

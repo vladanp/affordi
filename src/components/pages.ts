@@ -13,8 +13,12 @@ export const pageNames: Record<Page, TranslationKey> = {
   monthly: 'nav.monthly',
 };
 
-/** Fixed costs and bills had pages of their own before they shared the monthly page. */
-const formerPages: Record<string, Page> = { '#fixed-costs': 'monthly', '#bills': 'monthly' };
+/** Fixed costs, bills, and budget hashes all open the budget page. */
+const formerPages: Record<string, Page> = {
+  '#fixed-costs': 'monthly',
+  '#bills': 'monthly',
+  '#budget': 'monthly',
+};
 
 function pageFromHash(hash: string): Page {
   return pages.find((page) => `#${page}` === hash) ?? formerPages[hash] ?? 'cost';

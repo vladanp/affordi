@@ -5,6 +5,7 @@ import {
   billAmount,
   BILLS_STORAGE_KEY,
   billStats,
+  formatBillsCsv,
   isBill,
   loadBills,
   missedLastMonth,
@@ -187,5 +188,30 @@ describe('forgotten amounts', () => {
     expect(previousBillAmount(electricity, '2026-10')).toBe(80);
     expect(previousBillAmount(electricity, '2026-08')).toBe(120);
     expect(previousBillAmount(electricity, '2025-10')).toBeNull();
+  });
+});
+
+describe('bills CSV export', () => {
+  it('formats months, plain decimals, empty cells, quotes, and formula guards with a UTF-8 BOM', () => {
+    const special: Bill = {
+      id: 's',
+      name: '=SUM(A1), "Gas"',
+      entries: [{ month: '2026-10', amount: 42.5 }],
+    };
+    const totals = [
+      { month: '2026-09', total: 110 },
+      { month: '2026-10', total: 167.5 },
+    ];
+    const csv = formatBillsCsv([electricity, water, special], totals, 'EUR', {
+      month: 'Month',
+      total: 'Total',
+    });
+    expect(csv.startsWith('\uFEFF')).toBe(true);
+    expect(csv.slice(1).split('\r\n')).toEqual([
+      'Month,Electricity,Water,"\'=SUM(A1), ""Gas""",Total (EUR)',
+      '2026-09,80.00,30.00,,110.00',
+      '2026-10,91.00,34.00,42.50,167.50',
+      '',
+    ]);
   });
 });

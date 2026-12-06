@@ -75,21 +75,29 @@ describe('Earnings', () => {
     vi.useRealTimers();
   });
 
-  it('counts today around the clock and at work while time passes', () => {
+  it('counts today at work and switches to 24/7 live while time passes', () => {
     render(<EarningsPage />);
 
     expect(screen.getByRole('heading', { name: 'How much do you earn?' })).toBeInTheDocument();
-    expect(liveAmounts()).toEqual(['€51.13', '€1,960.22 of €3,000.00', '€49.45']);
-    expect(screen.getByText('Today’s 24-hour pay equivalent')).toBeInTheDocument();
+    expect(screen.getByText('Earned today')).toBeInTheDocument();
+    expect(liveAmounts()).toEqual(['€51.13', '€1,960.22 of €3,000.00']);
     expect(workStatus()).toHaveTextContent('Working until 5:00 PM · 5 hours left');
     expect(document.querySelector('.workday-timeline')).not.toBeNull();
     expect(screen.getByText('65%')).toBeInTheDocument();
     expect(screen.getByText('65% of this month’s take home pay')).toHaveClass('visually-hidden');
 
+    fireEvent.click(screen.getByRole('radio', { name: '24/7' }));
+    expect(liveAmounts()).toEqual(['€49.45', '€1,960.22 of €3,000.00']);
+    expect(workStatus()).toHaveTextContent('12 hours left');
+
     act(() => {
       vi.advanceTimersByTime(60_000);
     });
-    expect(liveAmounts()).toEqual(['€51.42', '€1,960.51 of €3,000.00', '€49.51']);
+    expect(liveAmounts()).toEqual(['€49.51', '€1,960.51 of €3,000.00']);
+    expect(workStatus()).toHaveTextContent('11 hours and 59 minutes left');
+
+    fireEvent.click(screen.getByRole('radio', { name: 'At work' }));
+    expect(liveAmounts()).toEqual(['€51.42', '€1,960.51 of €3,000.00']);
     expect(workStatus()).toHaveTextContent('Working until 5:00 PM · 4 hours and 59 minutes left');
   });
 
@@ -132,7 +140,7 @@ describe('Earnings', () => {
     }
   });
 
-  it('breaks pay down around the clock and at work with shared totals', () => {
+  it('breaks pay down 24/7 and at work with shared totals', () => {
     render(<EarningsPage />);
     const table = screen.getByRole('table', { name: 'Average pay rates' });
     const cells = (name: string) =>
@@ -140,7 +148,7 @@ describe('Earnings', () => {
         .getAllByRole('cell')
         .map((cell) => cell.textContent);
 
-    expect(within(table).getByRole('columnheader', { name: 'Around the clock' })).toBeVisible();
+    expect(within(table).getByRole('columnheader', { name: '24/7' })).toBeVisible();
     expect(cells('Per second')).toEqual(['€0.0011', '€0.0048']);
     expect(cells('Per minute')).toEqual(['€0.069', '€0.29']);
     expect(cells('Per hour')).toEqual(['€4.12', '€17.31']);
@@ -154,14 +162,14 @@ describe('Earnings', () => {
     render(<EarningsPage />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Hide amounts' }));
-    expect(liveAmounts()).toEqual(['••••Hidden', '••••Hidden', '••••Hidden']);
+    expect(liveAmounts()).toEqual(['••••Hidden', '••••Hidden']);
     expect(screen.queryByText(/€/)).not.toBeInTheDocument();
-    expect(screen.getAllByText('Hidden')).toHaveLength(3 + 4 * 2 + 3);
+    expect(screen.getAllByText('Hidden')).toHaveLength(2 + 4 * 2 + 3);
     expect(screen.getByText('65%')).toBeInTheDocument();
     expect(workStatus()).toHaveTextContent('Working until 5:00 PM · 5 hours left');
 
     fireEvent.click(screen.getByRole('button', { name: 'Show amounts' }));
-    expect(liveAmounts()).toEqual(['€51.13', '€1,960.22 of €3,000.00', '€49.45']);
+    expect(liveAmounts()).toEqual(['€51.13', '€1,960.22 of €3,000.00']);
   });
 
   it('shows how much of this month’s fixed costs the pay covers so far', () => {

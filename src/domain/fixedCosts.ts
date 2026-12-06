@@ -7,6 +7,7 @@ import {
 import { isItemId, isItemName } from './items';
 import { readRecord, writeRecord } from './localStore';
 import {
+  addMonths,
   isMonthBefore,
   monthOf,
   monthsAfter,
@@ -286,4 +287,104 @@ export function costsCoverage(earned: number, total: number): CostsCoverage | nu
   if (!(total > 0) || !Number.isFinite(earned)) return null;
   const covered = Math.min(Math.max(earned, 0), total);
   return { covered, total, share: covered / total };
+}
+
+interface FixedCostBreakdownItem {
+  cost: FixedCost;
+  monthly: number;
+  /** Share of currently due fixed costs, from 0 to 1. */
+  share: number;
+}
+
+export interface FixedCostBreakdown {
+  total: number;
+  ongoingTotal: number;
+  endingTotal: number;
+  items: FixedCostBreakdownItem[];
+}
+
+/** Breaks currently due fixed costs down largest-first and splits ongoing from fixed-term costs. */
+export function summarizeFixedCostBreakdown(
+  costs: readonly FixedCost[],
+  now: Date,
+): FixedCostBreakdown {
+  const due = costs
+    .filter((cost) => isFixedCostDue(cost, now))
+    .toSorted((first, second) => monthlyEquivalent(second) - monthlyEquivalent(first));
+  let total = 0;
+  let ongoingTotal = 0;
+  let endingTotal = 0;
+  for (const cost of due) {
+    const monthly = monthlyEquivalent(cost);
+    total += monthly;
+    if (cost.lastPayment === null) ongoingTotal += monthly;
+    else endingTotal += monthly;
+  }
+  const items = due.map((cost) => {
+    const monthly = monthlyEquivalent(cost);
+    return { cost, monthly, share: total > 0 ? monthly / total : 0 };
+  });
+  return { total, ongoingTotal, endingTotal, items };
+}
+
+export interface FixedCostMilestone {
+  month: string;
+  isNow: boolean;
+  total: number;
+  starting: string[];
+  ending: string[];
+}
+
+function isFixedCostActiveInMonth(cost: FixedCost, month: string): boolean {
+  return (
+    (cost.firstPayment === null || cost.firstPayment <= month) &&
+    (cost.lastPayment === null || cost.lastPayment >= month)
+  );
+}
+
+/**
+ * Projects upcoming months where monthly fixed costs change because a loan/fixed-term cost ends
+ * or a scheduled cost starts. Returns an empty list when no future changes are scheduled.
+ */
+export function fixedCostTimeline(costs: readonly FixedCost[], now: Date): FixedCostMilestone[] {
+  const currentMonth = monthValue(monthOf(now));
+  const startsByMonth = new Map<string, string[]>();
+  const endsByMonth = new Map<string, string[]>();
+
+  for (const cost of costs) {
+    if (cost.firstPayment !== null && cost.firstPayment > currentMonth) {
+      const list = startsByMonth.get(cost.firstPayment) ?? [];
+      list.push(cost.name);
+      startsByMonth.set(cost.firstPayment, list);
+    }
+    if (cost.lastPayment !== null && cost.lastPayment >= currentMonth) {
+      const parsedLast = parseMonth(cost.lastPayment);
+      if (parsedLast !== null) {
+        const afterLast = monthValue(addMonths(parsedLast, 1));
+        const list = endsByMonth.get(afterLast) ?? [];
+        list.push(cost.name);
+        endsByMonth.set(afterLast, list);
+      }
+    }
+  }
+
+  const changeMonths = [...new Set([...startsByMonth.keys(), ...endsByMonth.keys()])].toSorted();
+  if (changeMonths.length === 0) return [];
+
+  const totalAt = (month: string) =>
+    costs.reduce(
+      (sum, cost) => (isFixedCostActiveInMonth(cost, month) ? sum + monthlyEquivalent(cost) : sum),
+      0,
+    );
+
+  return [
+    { month: currentMonth, isNow: true, total: totalAt(currentMonth), starting: [], ending: [] },
+    ...changeMonths.map((month) => ({
+      month,
+      isNow: false,
+      total: totalAt(month),
+      starting: startsByMonth.get(month) ?? [],
+      ending: endsByMonth.get(month) ?? [],
+    })),
+  ];
 }

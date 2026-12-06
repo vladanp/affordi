@@ -68,19 +68,40 @@
   translate: -50% -50%;
 }
 
-/* Compact secondary stat row for 24-hour equivalent so primary cards sit above the fold. */
-.earnings-today-compact {
+.earnings-hero-header {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
-  gap: 0.35rem 1rem;
-  padding-block: 0.85rem;
+  gap: 0.5rem 0.75rem;
 }
 
-.earnings-today-compact .stat-amount {
-  font-size: clamp(1.25rem, 4.5vw, 1.5rem);
-  letter-spacing: -0.02em;
+.earnings-mode-toggle .segmented {
+  min-height: 2.2rem;
+  border-radius: 999px;
+  background: var(--color-on-highlight-track);
+  padding: 0.2rem;
+}
+
+.earnings-mode-toggle .segment span {
+  border-radius: 999px;
+  padding: 0.2rem 0.75rem;
+  color: var(--color-on-highlight-muted);
+  font-size: 0.8125rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+@media (hover: hover) {
+  .earnings-mode-toggle .segment:hover span {
+    color: var(--color-on-highlight);
+  }
+}
+
+.earnings-mode-toggle .segment input:checked + span {
+  background: var(--color-mark);
+  color: var(--color-on-mark);
+  box-shadow: none;
 }
 
 /* Carded Average pay rates matrix */

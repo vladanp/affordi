@@ -90,8 +90,8 @@ describe('App', () => {
     expect(
       screen.getByRole('heading', { name: 'What do you pay each month?' }),
     ).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Monthly' })).toHaveAttribute('aria-current', 'page');
-    expect(document.title).toBe('Monthly · Affordi');
+    expect(screen.getByRole('link', { name: 'Budget' })).toHaveAttribute('aria-current', 'page');
+    expect(document.title).toBe('Budget · Affordi');
 
     fireEvent.click(screen.getByRole('button', { name: 'Add fixed cost' }));
     const dialog = within(screen.getByRole('dialog'));
@@ -213,6 +213,7 @@ describe('App', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     expect(screen.getByRole('textbox', { name: 'How much does it cost?' })).toHaveValue('10');
+    fireEvent.click(screen.getByRole('radio', { name: 'Keep numbers' }));
     fireEvent.click(screen.getByRole('button', { name: 'Change denomination' }));
     expect(screen.getByText(/€10/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Settings' }));
@@ -373,7 +374,8 @@ describe('App', () => {
   it('keeps a bill’s saved value when a language change is followed by blur', () => {
     localStorage.setItem('affordi.settings.v1', savedSettings);
     const now = new Date();
-    const month = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    const previous = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    const month = `${previous.getFullYear()}-${String(previous.getMonth() + 1).padStart(2, '0')}`;
     localStorage.setItem(
       'affordi.bills.v1',
       JSON.stringify({
@@ -719,14 +721,17 @@ describe('App', () => {
     });
   });
 
-  it('fills income-scaled quick price chips, shows live rate, supports reverse time mode, and saves recurring prices as fixed costs', () => {
+  it('fills income-scaled quick price chips, keeps presets stable with disposable pay, formats 1000 cleanly, supports reverse mode, and saves recurring prices', () => {
     localStorage.setItem('affordi.settings.v1', savedSettings);
     render(<App />);
 
+    expect(
+      screen.getByText('Enter a price to see how much work time it takes'),
+    ).toBeInTheDocument();
     expect(screen.getByText('€17.31 / h')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: '€75' }));
     expect(screen.getByRole('textbox', { name: 'How much does it cost?' })).toHaveValue('75');
-    expect(screen.queryByText('€17.31 / h')).not.toBeInTheDocument();
+    expect(screen.getByText('€17.31 / h')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Save as fixed cost' })).not.toBeInTheDocument();
 
     fireEvent.change(screen.getByRole('combobox', { name: 'How often you pay' }), {
@@ -742,10 +747,21 @@ describe('App', () => {
     });
     fireEvent.click(dialog.getByRole('button', { name: 'Add' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Saved to Monthly' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Saved to Budget' })).toBeInTheDocument();
     expect(
       JSON.parse(localStorage.getItem('affordi.fixedCosts.v1') ?? '{}').fixedCosts,
     ).toMatchObject([{ name: 'Gym', amount: 75 }]);
+
+    // Toggling disposable pay updates the hourly rate but never alters the quick-price presets.
+    const presetsBefore = [...document.querySelectorAll('.price-presets .preset-chip')].map(
+      (chip) => chip.textContent,
+    );
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Use pay left after monthly costs' }));
+    const presetsAfter = [...document.querySelectorAll('.price-presets .preset-chip')].map(
+      (chip) => chip.textContent,
+    );
+    expect(presetsAfter).toEqual(presetsBefore);
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Use pay left after monthly costs' }));
 
     fireEvent.change(screen.getByRole('combobox', { name: 'How often you pay' }), {
       target: { value: 'yearly' },
@@ -764,15 +780,85 @@ describe('App', () => {
       { name: 'Domain', amount: 75, frequency: 'yearly' },
     ]);
 
-    // Switch to reverse mode (hours -> money) and verify quick hour chip calculation and masking.
-    fireEvent.click(screen.getByRole('button', { name: 'Hours to money' }));
+    // Switch to reverse mode (hours -> money) via explicit segmented switch.
+    fireEvent.click(screen.getByRole('radio', { name: 'Hours to money' }));
     expect(screen.getByRole('heading', { name: 'What is your time worth?' })).toBeInTheDocument();
+    expect(screen.getByText('Enter work hours to see what you earn')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: '4h' }));
     expect(screen.getByText('€69.23')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Hide amounts' }));
     expect(screen.queryByText('€69.23')).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Price to time' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Price to time' }));
     expect(screen.getByRole('heading', { name: 'How much does it cost?' })).toBeInTheDocument();
+  });
+
+  it('formats a 1000 quick-price preset cleanly instead of truncating thousands separators', () => {
+    localStorage.setItem(
+      'affordi.settings.v1',
+      JSON.stringify({
+        version: 1,
+        settings: {
+          netIncome: 4_333,
+          payFrequency: 'monthly',
+          weeklyHours: 40,
+          workingDaysPerWeek: 5,
+          currency: 'EUR',
+          language: 'en',
+        },
+      }),
+    );
+    render(<App />);
+    const labels = [...document.querySelectorAll('.price-presets .preset-chip')].map(
+      (chip) => chip.textContent,
+    );
+    expect(labels).toContain('€1,000');
+    expect(labels).not.toContain('€10.00');
+  });
+
+  it('recalculates income, fixed costs, and bills when switching currency with an exchange rate', () => {
+    localStorage.setItem('affordi.settings.v1', savedSettings);
+    localStorage.setItem(
+      'affordi.fixedCosts.v1',
+      JSON.stringify({
+        version: 1,
+        fixedCosts: [
+          { id: 'rent', name: 'Rent', amount: 900, firstPayment: null, lastPayment: null },
+        ],
+      }),
+    );
+    localStorage.setItem(
+      'affordi.bills.v1',
+      JSON.stringify({
+        version: 1,
+        bills: [{ id: 'power', name: 'Power', entries: [{ month: '2026-09', amount: 80 }] }],
+      }),
+    );
+    render(<App />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Settings' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'RSD' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    expect(screen.getByRole('heading', { name: 'Switch EUR to RSD' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Convert & save' }));
+    expect(screen.getByText('Enter a valid rate greater than 0.')).toBeInTheDocument();
+
+    const rateInput = screen.getByLabelText('Exchange rate (1 EUR in RSD)');
+    fireEvent.change(rateInput, { target: { value: '117.2' } });
+    expect(screen.getByText(/Example: €100\.00 → RSD\s*11,720\.00/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Convert & save' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(JSON.parse(localStorage.getItem('affordi.settings.v1') ?? '{}').settings).toMatchObject({
+      currency: 'RSD',
+      netIncome: 351_600,
+    });
+    expect(
+      JSON.parse(localStorage.getItem('affordi.fixedCosts.v1') ?? '{}').fixedCosts,
+    ).toMatchObject([{ name: 'Rent', amount: 105_480 }]);
+    expect(JSON.parse(localStorage.getItem('affordi.bills.v1') ?? '{}').bills).toMatchObject([
+      { name: 'Power', entries: [{ month: '2026-09', amount: 9_376 }] },
+    ]);
   });
 
   it('keeps unsaved edits and returns focus after declining a reset', () => {

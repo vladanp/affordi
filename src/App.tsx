@@ -92,12 +92,19 @@ function useSettingsStorage() {
     setStorageNotice(false);
   }
 
+  function commitSettings(next: AffordiSettings) {
+    storedSettings.current = next;
+    setSettings(next);
+    setStorageNotice(false);
+  }
+
   return {
     settings,
     storedSettings,
     storageNotice,
     setStorageNotice,
     setSettings,
+    commitSettings,
     persist,
     reloadForCancel,
     forgetSettings,
@@ -136,6 +143,7 @@ function useAppState() {
     storageNotice,
     setStorageNotice,
     setSettings,
+    commitSettings,
     persist,
     reloadForCancel,
     forgetSettings,
@@ -189,6 +197,11 @@ function useAppState() {
     persist(nextSettings, dismissSettings);
   }
 
+  function applyConvertedSettings(nextSettings: AffordiSettings) {
+    commitSettings(nextSettings);
+    dismissSettings();
+  }
+
   function reset(): boolean | Promise<boolean> {
     let cleared = false;
     const done = withStorageLock(() => {
@@ -222,6 +235,7 @@ function useAppState() {
     persist,
     closeSettings,
     saveAndCloseSettings,
+    applyConvertedSettings,
     reset,
   };
 }
@@ -244,6 +258,7 @@ export function App() {
     persist,
     closeSettings,
     saveAndCloseSettings,
+    applyConvertedSettings,
     reset,
   } = useAppState();
 
@@ -278,17 +293,20 @@ export function App() {
         <AsyncWorkspace
           copy={copy}
           language={language}
-          onCloseSettings={closeSettings}
-          onLanguagePreview={setPreviewLanguage}
-          onOpenData={openData}
-          onOpenSettings={() => setShowSettings(true)}
           onPersist={persist}
-          onReset={reset}
-          onSaveSettings={saveAndCloseSettings}
-          onThemePreview={setPreviewTheme}
           settings={settings}
-          settingsButtonRef={settingsButtonRef}
-          showSettings={showSettings}
+          settingsDialog={{
+            buttonRef: settingsButtonRef,
+            onApplyConverted: applyConvertedSettings,
+            onClose: closeSettings,
+            onLanguagePreview: setPreviewLanguage,
+            onOpen: () => setShowSettings(true),
+            onOpenData: openData,
+            onReset: reset,
+            onSave: saveAndCloseSettings,
+            onThemePreview: setPreviewTheme,
+            open: showSettings,
+          }}
           storageNotice={storageNotice}
           storedSettings={storedSettings}
         />

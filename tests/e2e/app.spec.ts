@@ -338,4 +338,47 @@ test.describe('Affordi calculator', () => {
     expect(Math.abs(firstHeadline.y - secondHeadline.y)).toBeLessThan(2);
     expect(firstFontSize).toBe(secondFontSize);
   });
+
+  test('explains the calculator, formats €1,000 presets accurately, keeps presets fixed on disposable toggle, and switches mode cleanly', async ({
+    page,
+  }) => {
+    await completeSetup(page);
+    await page.evaluate(() => {
+      const saved = JSON.parse(localStorage.getItem('affordi.settings.v1')!);
+      saved.settings.netIncome = 4000;
+      localStorage.setItem('affordi.settings.v1', JSON.stringify(saved));
+      localStorage.setItem(
+        'affordi.fixedCosts.v1',
+        JSON.stringify({
+          version: 1,
+          fixedCosts: [{ id: 'rent', name: 'Rent', amount: 2000, lastPayment: null }],
+        }),
+      );
+    });
+    await page.reload();
+
+    await expect(page.locator('.calculator-lead')).toContainText(
+      'Enter a price to see how much work time it takes',
+    );
+    await expect(page.locator('.calculator-lead-rate')).toContainText('€23.08 / h');
+
+    const presetsBefore = await page.locator('.preset-chip').allTextContents();
+    expect(presetsBefore).toContain('€1,000');
+    expect(presetsBefore).not.toContain('€10.00');
+
+    await page.getByRole('checkbox', { name: 'Use pay left after monthly costs' }).check();
+    await expect(page.locator('.preset-chip')).toHaveText(presetsBefore);
+    await page.getByRole('button', { name: '€1,000', exact: true }).click();
+    await expect(page.locator('#item-price')).toHaveValue('1000');
+    await expect(page.locator('.result-primary')).toContainText('€1,000.00');
+
+    const hoursToMoney = page.getByRole('radio', { name: 'Hours to money' });
+    await hoursToMoney.check();
+    await expect(page.getByRole('heading', { name: 'What is your time worth?' })).toBeVisible();
+    await expect(page.locator('.calculator-lead')).toContainText(
+      'Enter work hours to see what you earn',
+    );
+    await page.getByRole('textbox', { name: 'What is your time worth?' }).fill('8');
+    await expect(page.locator('.result-primary')).toHaveText('€92.31');
+  });
 });

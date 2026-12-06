@@ -61,7 +61,7 @@ describe('review interaction regressions', () => {
         : { id: 'p', name, entries: [] };
       localStorage.setItem(key, JSON.stringify({ version: 1, [field]: [record] }));
       render(<App />);
-      fireEvent.click(screen.getByRole('link', { name: 'Monthly' }));
+      fireEvent.click(screen.getByRole('link', { name: 'Budget' }));
       await screen.findByRole('button', { name: `Edit ${name}` });
       fireEvent.click(screen.getByRole('button', { name: `Edit ${name}` }));
       fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Updated' } });
@@ -80,7 +80,7 @@ describe('review interaction regressions', () => {
       JSON.stringify({ version: 1, fixedCosts: [cost] }),
     );
     render(<App />);
-    fireEvent.click(screen.getByRole('link', { name: 'Monthly' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Budget' }));
     await screen.findByRole('button', { name: 'Edit Rent' });
     fireEvent.click(screen.getByRole('button', { name: 'Edit Rent' }));
     fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Home' } });
@@ -104,7 +104,7 @@ describe('review interaction regressions', () => {
     const bill = { id: 'power', name: 'Power', entries: [{ month, amount: 100 }] };
     localStorage.setItem('affordi.bills.v1', JSON.stringify({ version: 1, bills: [bill] }));
     render(<App />);
-    fireEvent.click(screen.getByRole('link', { name: 'Monthly' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Budget' }));
     await screen.findByRole('button', { name: 'Edit Power' });
     fireEvent.click(screen.getByRole('button', { name: 'Edit Power' }));
     fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Electricity' } });
@@ -136,7 +136,7 @@ describe('review interaction regressions', () => {
       saved();
       const release = holdStorageWrites();
       render(<App />);
-      fireEvent.click(screen.getByRole('link', { name: 'Monthly' }));
+      fireEvent.click(screen.getByRole('link', { name: 'Budget' }));
       await screen.findByRole('heading', { name: 'What do you pay each month?' });
       fireEvent.click(screen.getByRole('button', { name: add }));
       const dialog = within(screen.getByRole('dialog'));
@@ -208,7 +208,7 @@ describe('review interaction regressions', () => {
     openSettings();
     fireEvent.change(screen.getByLabelText('Take home income'), { target: { value: '5000' } });
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
-    fireEvent.click(screen.getByRole('link', { name: 'Monthly' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Budget' }));
     await screen.findByRole('heading', { name: 'What do you pay each month?' });
     addFixedCost('Rent');
     addFixedCost('Phone');
@@ -246,7 +246,7 @@ describe('review interaction regressions', () => {
     fireEvent.change(screen.getByLabelText('Sprache'), { target: { value: 'en' } });
     expect(screen.getByText('Enter an income greater than 0.')).toBeInTheDocument();
   });
-  it('requires explicit denomination confirmation, supports Escape, and keeps income visibility', () => {
+  it('requires explicit currency confirmation, supports Escape, keeps income visibility, and reports conversion failure', () => {
     saved();
     render(<App />);
     openSettings();
@@ -255,16 +255,30 @@ describe('review interaction regressions', () => {
     fireEvent.click(screen.getByRole('radio', { name: 'RSD' }));
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     expect(loadSettings()?.currency).toBe('EUR');
-    expect(screen.getByRole('heading', { name: 'Change denomination' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Switch EUR to RSD' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus();
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
     expect(screen.getByRole('heading', { name: 'Settings' })).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: 'RSD' })).toBeChecked();
     expect(screen.getByLabelText('Take home income')).toHaveAttribute('data-masked', 'false');
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    fireEvent.change(screen.getByLabelText('Exchange rate (1 EUR in RSD)'), {
+      target: { value: '117.2' },
+    });
+    const blocked = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('Quota exceeded');
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Convert & save' }));
+    expect(
+      screen.getByText('Could not save converted data. Nothing was changed.'),
+    ).toBeInTheDocument();
+    expect(loadSettings()?.currency).toBe('EUR');
+    blocked.mockRestore();
+
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(screen.getByRole('radio', { name: 'RSD' })).toBeChecked();
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Keep numbers' }));
     fireEvent.click(screen.getByRole('button', { name: 'Change denomination' }));
     expect(loadSettings()?.currency).toBe('RSD');
   });
@@ -483,7 +497,7 @@ describe('chart gesture intent', () => {
       JSON.stringify({ version: 1, bills: [{ id: 'b', name: 'Power', entries: [] }] }),
     );
     render(<App />);
-    fireEvent.click(screen.getByRole('link', { name: 'Monthly' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Budget' }));
     await screen.findByRole('heading', { name: 'What do you pay each month?' });
     const disclosure = document.querySelector<HTMLDetailsElement>('.bills-chart-disclosure')!;
     fireEvent.click(disclosure.querySelector('summary')!);

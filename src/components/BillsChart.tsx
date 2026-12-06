@@ -1,11 +1,13 @@
 import { useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
 import ChevronDown from 'lucide-react/icons/chevron-down';
+import Download from 'lucide-react/icons/download';
 
-import { billAmount, type Bill, type BillsSummary } from '../domain/bills';
+import { billAmount, formatBillsCsv, type Bill, type BillsSummary } from '../domain/bills';
 import type { Translator } from '../domain/i18n';
 import { formatCurrency, type CurrencyCode } from '../domain/locale';
 import { monthDate } from '../domain/months';
-import { BILL_COLORS, billColor } from './billColor';
+import { billColor, BILL_COLORS } from './billColor';
+import { downloadTextFile, localDateStamp } from './downloadFile';
 import { HiddenAmount } from './HiddenAmount';
 
 interface ColumnPart {
@@ -110,12 +112,34 @@ function BillsDataTable({ charted, copy, currency, hidden, totals }: BillsDataTa
     return hidden ? copy.t('earnings.hiddenAmount') : formatCurrency(value, currency, copy.locale);
   };
 
+  function handleExportCsv() {
+    if (charted.length === 0) return;
+    const csv = formatBillsCsv(
+      charted.map(({ bill }) => bill),
+      totals,
+      currency,
+      { month: copy.t('fixedCosts.month'), total: copy.t('bills.total') },
+    );
+    downloadTextFile(csv, `affordi-bills-${localDateStamp()}.csv`, 'text/csv;charset=utf-8');
+  }
+
   return (
     <details className="chart-data">
       <summary>
         <span>{copy.t('bills.data')}</span>
         <ChevronDown aria-hidden="true" className="disclosure-chevron" size={16} strokeWidth={2} />
       </summary>
+      <div className="chart-data-toolbar">
+        <button
+          className="pill-button chart-export-button"
+          disabled={charted.length === 0}
+          onClick={handleExportCsv}
+          type="button"
+        >
+          <Download aria-hidden="true" size={15} strokeWidth={2} />
+          {copy.t('bills.exportCsv')}
+        </button>
+      </div>
       <div className="chart-table-scroll">
         <table>
           <caption className="visually-hidden">{copy.t('bills.chartTitle')}</caption>

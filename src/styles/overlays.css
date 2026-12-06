@@ -69,6 +69,26 @@ html:has(.sheet-dialog[open]) {
   line-height: 1.55;
 }
 
+.currency-convert-view {
+  display: grid;
+  gap: 1rem;
+}
+
+.currency-convert-view .form-actions {
+  margin-top: 0.5rem;
+}
+
+.currency-rate-preview {
+  margin: 0;
+  border-radius: var(--radius-field);
+  background: var(--color-sunken);
+  padding: 0.55rem 0.85rem;
+  color: var(--color-ink);
+  font-size: 0.875rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
 .data-view .form-actions {
   margin-top: 1.25rem;
 }

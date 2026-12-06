@@ -1,5 +1,6 @@
 import { mergeChanges, mergeList } from './storageSync';
 import { isItemId, isItemName } from './items';
+import { currencyDigits, type CurrencyCode } from './locale';
 import { readRecord, writeRecord } from './localStore';
 import { monthValue, parseMonth, recentMonths } from './months';
 
@@ -234,4 +235,43 @@ export function mergeBill(base: Bill, next: Bill, latest: Bill): Bill {
     .toSorted((a, b) => a.month.localeCompare(b.month))
     .slice(-MAX_BILL_ENTRIES);
   return { ...mergeChanges(base, next, latest), entries };
+}
+
+const FORMULA_PREFIX = /^[=+\-@\t\r]/;
+
+function csvTextCell(value: string): string {
+  const safe = FORMULA_PREFIX.test(value) ? `'${value}` : value;
+  return /[",\n\r]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
+}
+
+interface BillsCsvHeaders {
+  month: string;
+  total: string;
+}
+
+/**
+ * Formats the bills table as RFC 4180 CSV with a UTF-8 BOM so spreadsheets preserve accents,
+ * plain numeric amounts for formulas, and formula-injection guards on bill names.
+ */
+export function formatBillsCsv(
+  bills: readonly Bill[],
+  totals: readonly MonthTotal[],
+  currency: CurrencyCode,
+  headers: BillsCsvHeaders,
+): string {
+  const digits = currencyDigits(currency, 'en');
+  const formatAmount = (amount: number | null) => (amount === null ? '' : amount.toFixed(digits));
+  const headerRow = [
+    csvTextCell(headers.month),
+    ...bills.map((bill) => csvTextCell(bill.name)),
+    csvTextCell(`${headers.total} (${currency})`),
+  ].join(',');
+  const rows = totals.map((row) =>
+    [
+      row.month,
+      ...bills.map((bill) => formatAmount(billAmount(bill, row.month))),
+      formatAmount(row.total),
+    ].join(','),
+  );
+  return `\uFEFF${[headerRow, ...rows].join('\r\n')}\r\n`;
 }

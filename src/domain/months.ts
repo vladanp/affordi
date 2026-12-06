@@ -52,6 +52,11 @@ export function isMonthBefore(month: CalendarMonth, now: Date): boolean {
   return monthNumber(month) < monthNumber(monthOf(now));
 }
 
+/** Moves a calendar month forward or backward by `delta` months. */
+export function addMonths(month: CalendarMonth, delta: number): CalendarMonth {
+  return fromMonthNumber(monthNumber(month) + delta);
+}
+
 /** The `count` months that end with the month of `now`, oldest first. */
 export function recentMonths(now: Date, count: number): CalendarMonth[] {
   const last = monthNumber(monthOf(now));

@@ -516,10 +516,11 @@ export function BillsSection({
   const months = billHistoryMonths(bills, now);
   const history = monthlyBillTotals(bills, now, months);
   const chartOffset = months.length - summary.totals.length;
-  // The chosen month, until it leaves the last year; this month until one is chosen.
+  // The chosen month, until it leaves the retained history; previous month until one is chosen.
   const [chosen, setChosen] = useState<string | null>(null);
   const chosenIndex = chosen === null ? -1 : months.indexOf(chosen);
-  const selected = chosenIndex === -1 ? months.length - 1 : chosenIndex;
+  const defaultIndex = Math.max(0, months.length - 2);
+  const selected = chosenIndex === -1 ? defaultIndex : chosenIndex;
   const month = months[selected]!;
 
   const missed = missedLastMonth(bills, now);

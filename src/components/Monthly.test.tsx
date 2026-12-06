@@ -355,8 +355,8 @@ describe('Monthly fixed costs', () => {
     render(<MonthlyPage initialCosts={[mortgage, insurance]} />);
     fireEvent.click(screen.getByRole('button', { name: 'Hide amounts' }));
     expect(screen.queryByText(/€/)).not.toBeInTheDocument();
-    // Three cards and two rows.
-    expect(screen.getAllByText('Hidden')).toHaveLength(3 + 2);
+    // Three cards, two rows, donut center, two chart bars, and two timeline milestones.
+    expect(screen.getAllByText('Hidden')).toHaveLength(3 + 2 + 1 + 2 + 2);
     expect(screen.getByText('7 days and 6 hours of work')).toBeInTheDocument();
     expect(screen.getByText('36% of your monthly take home pay')).toBeInTheDocument();
   });
@@ -384,7 +384,7 @@ describe('Monthly bills', () => {
     vi.useRealTimers();
   });
 
-  it('adds a bill with this month’s amount and takes the next one in its row', () => {
+  it('adds a bill defaulting to previous month’s amount and takes the next one in its row', () => {
     render(<MonthlyPage />);
     expect(screen.getByRole('heading', { level: 2, name: 'Bills' })).toBeInTheDocument();
 
@@ -405,7 +405,7 @@ describe('Monthly bills', () => {
     });
     fireEvent.click(dialog().getByRole('button', { name: 'Add' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(monthTitle()).toBe('October 2026');
+    expect(monthTitle()).toBe('September 2026');
     expect(amount('Electricity')).toHaveValue('91.00');
     expect(monthTotal()).toBe('Total €91.00');
     expect(screen.getByRole('button', { name: 'Add bill' })).toHaveFocus();
@@ -425,12 +425,12 @@ describe('Monthly bills', () => {
     expect(within(total).getByText('€125.00')).toBeInTheDocument();
   });
 
-  it('adds a bill with an earlier month’s amount and shows that month', () => {
+  it('adds a bill defaulting to previous month and switches when another month is chosen', () => {
     render(<MonthlyPage />);
     fireEvent.click(screen.getByRole('button', { name: 'Add bill' }));
-    // The amount is for the month shown at first, and any of the last twelve can be chosen.
+    // The amount defaults to previous month, and any of the last twelve can be chosen.
     const month = dialog().getByRole('combobox', { name: 'Month' });
-    expect(month).toHaveValue('2026-10');
+    expect(month).toHaveValue('2026-09');
     const options = within(month).getAllByRole('option');
     expect(options).toHaveLength(12);
     expect(options[0]).toHaveTextContent('October 2026');
@@ -443,12 +443,12 @@ describe('Monthly bills', () => {
     fireEvent.change(dialog().getByRole('textbox', { name: 'Name' }), {
       target: { value: 'Water' },
     });
-    fireEvent.change(month, { target: { value: '2026-09' } });
+    fireEvent.change(month, { target: { value: '2026-10' } });
     fireEvent.change(dialog().getByRole('textbox', { name: 'Amount' }), {
       target: { value: '34' },
     });
     fireEvent.click(dialog().getByRole('button', { name: 'Add' }));
-    expect(monthTitle()).toBe('September 2026');
+    expect(monthTitle()).toBe('October 2026');
     expect(amount('Water')).toHaveValue('34.00');
     expect(monthTotal()).toBe('Total €34.00');
   });
@@ -469,12 +469,21 @@ describe('Monthly bills', () => {
     const left = screen.getByText('Left each month').closest('div')!;
     expect(within(left).getByText('€1,888.75')).toBeInTheDocument();
     expect(within(left).getByText('€62.27 per day')).toBeInTheDocument();
-    expect(screen.getByText('Average €95.25 · 4% below average')).toBeInTheDocument();
-    expect(screen.getByText('Average €32.00 · 6% above average')).toBeInTheDocument();
+    expect(screen.getByText('Average €95.25 · 16% below average')).toBeInTheDocument();
+    expect(screen.getByText('Average €32.00 · 6% below average')).toBeInTheDocument();
   });
 
-  it('steps through the months with the arrows and the chart', () => {
+  it('steps through the months with the arrows and the chart, starting on previous month', () => {
     render(<MonthlyPage initialBills={[electricity, water]} />);
+    expect(monthTitle()).toBe('September 2026');
+    expect(monthTotal()).toBe('Total €110.00');
+    expect(screen.getByRole('button', { name: 'Next month' })).not.toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Next month' }));
+    expect(monthTitle()).toBe('October 2026');
     expect(monthTotal()).toBe('Total €125.00');
     expect(screen.getByRole('button', { name: 'Next month' })).toHaveAttribute(
       'aria-disabled',
@@ -589,7 +598,6 @@ describe('Monthly bills', () => {
   it('enters an amount for an earlier month, clears one, and rejects one that is not a number', () => {
     render(<MonthlyPage initialBills={[electricity, water]} />);
     fireEvent.click(screen.getByRole('button', { name: 'Previous month' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Previous month' }));
     expect(monthTitle()).toBe('August 2026');
     fireEvent.change(amount('Water'), { target: { value: '28' } });
     fireEvent.blur(amount('Water'));
@@ -626,7 +634,7 @@ describe('Monthly bills', () => {
       target: { value: 'Water and sewage' },
     });
     fireEvent.click(dialog().getByRole('button', { name: 'Save' }));
-    expect(amount('Water and sewage')).toHaveValue('34.00');
+    expect(amount('Water and sewage')).toHaveValue('30.00');
     expect(screen.getByRole('button', { name: 'Edit Water and sewage' })).toHaveFocus();
 
     fireEvent.click(screen.getByRole('button', { name: 'Edit Electricity' }));
@@ -637,7 +645,7 @@ describe('Monthly bills', () => {
     ).toBeInTheDocument();
     fireEvent.click(dialog().getByRole('button', { name: 'Delete' }));
     expect(screen.queryByRole('textbox', { name: 'Electricity' })).not.toBeInTheDocument();
-    expect(monthTotal()).toBe('Total €34.00');
+    expect(monthTotal()).toBe('Total €30.00');
     expect(screen.getByRole('button', { name: 'Add bill' })).toHaveFocus();
   });
 
@@ -646,7 +654,7 @@ describe('Monthly bills', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Hide amounts' }));
     expect(screen.queryByText(/€\d/)).not.toBeInTheDocument();
     expect(amount('Electricity')).toHaveAttribute('data-masked', 'true');
-    expect(screen.getByText('4% below average')).toBeInTheDocument();
+    expect(screen.getByText('16% below average')).toBeInTheDocument();
     expect(screen.getByText('6 hours and 26 minutes of work')).toBeInTheDocument();
   });
 
@@ -764,17 +772,86 @@ describe('Monthly bills', () => {
     const partialWater: Bill = {
       id: 'w',
       name: 'Water',
-      entries: [{ month: '2026-09', amount: 30 }],
+      entries: [{ month: '2026-08', amount: 30 }],
     };
     render(<MonthlyPage initialBills={[electricity, partialWater]} />);
-    expect(monthTotal()).toBe('Total 1 of 2 €91.00');
+    expect(monthTotal()).toBe('Total 1 of 2 €80.00');
     expect(amount('Water')).toHaveAttribute('placeholder', '30.00');
 
     const repeat = screen.getByRole('button', { name: 'Use €30.00 for Water' });
     fireEvent.click(repeat);
     expect(amount('Water')).toHaveValue('30.00');
-    expect(monthTotal()).toBe('Total €121.00');
+    expect(monthTotal()).toBe('Total €110.00');
     expect(screen.queryByRole('button', { name: /Use €30\.00/ })).not.toBeInTheDocument();
+  });
+
+  it('exports the bills table as CSV and disables export when no amounts exist', () => {
+    const click = vi
+      .spyOn(HTMLAnchorElement.prototype, 'click')
+      .mockImplementation(() => undefined);
+    const createObjectURL = vi.fn(() => 'blob:bills-csv');
+    const revokeObjectURL = vi.fn();
+    vi.stubGlobal(
+      'URL',
+      class extends URL {
+        static override createObjectURL = createObjectURL;
+        static override revokeObjectURL = revokeObjectURL;
+      },
+    );
+    try {
+      const empty = render(<MonthlyPage initialBills={[{ id: 'b', name: 'Gas', entries: [] }]} />);
+      expect(screen.getByRole('button', { name: 'Export CSV' })).toBeDisabled();
+      empty.unmount();
+
+      render(<MonthlyPage initialBills={[electricity, water]} />);
+      const exportButton = screen.getByRole('button', { name: 'Export CSV' });
+      expect(exportButton).toBeEnabled();
+      fireEvent.click(exportButton);
+      expect(createObjectURL).toHaveBeenCalledTimes(1);
+      expect(click).toHaveBeenCalledTimes(1);
+    } finally {
+      click.mockRestore();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('renders interactive fixed cost breakdown charts, timeline milestones, and Other grouping', () => {
+    const scheduled: FixedCost = {
+      id: 's',
+      name: 'Gym',
+      amount: 50,
+      firstPayment: '2027-01',
+      lastPayment: null,
+    };
+    const first = render(<MonthlyPage initialCosts={[mortgage, insurance, scheduled]} />);
+    const bars = within(screen.getByRole('list', { name: 'Fixed costs breakdown' }));
+    const mortgageBar = bars.getByRole('button', { name: /Mortgage/ });
+    expect(document.querySelector('.fixed-costs-donut-value')).toHaveTextContent('€1,070.00');
+
+    fireEvent.click(mortgageBar);
+    expect(mortgageBar).toHaveAttribute('aria-pressed', 'true');
+    expect(document.querySelector('.fixed-costs-donut-label')).toHaveTextContent('Mortgage');
+    expect(document.querySelector('.fixed-costs-donut-value')).toHaveTextContent('89%');
+
+    fireEvent.click(mortgageBar);
+    expect(mortgageBar).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByText('Upcoming changes')).toBeInTheDocument();
+    expect(screen.getByText('Starts: Gym')).toBeInTheDocument();
+    expect(screen.getByText('After Mortgage')).toBeInTheDocument();
+    first.unmount();
+
+    const many = Array.from({ length: 10 }, (_, index): FixedCost => ({
+      id: `f${index}`,
+      name: `Cost ${index + 1}`,
+      amount: 100 - index,
+      firstPayment: null,
+      lastPayment: null,
+    }));
+    render(<MonthlyPage initialCosts={many} />);
+    const manyBars = within(screen.getByRole('list', { name: 'Fixed costs breakdown' }));
+    expect(manyBars.getAllByRole('button')).toHaveLength(9);
+    expect(manyBars.getByRole('button', { name: /Other/ })).toBeInTheDocument();
+    expect(screen.queryByText('Upcoming changes')).not.toBeInTheDocument();
   });
 
   it('holds and releases the section height floor when switching mobile sections while scrolled', () => {

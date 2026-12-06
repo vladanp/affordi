@@ -1,7 +1,9 @@
 import { Activity, useEffect, useRef, useState, type RefObject } from 'react';
 import Settings2 from 'lucide-react/icons/settings-2';
 
+import { restoreBackup } from '../domain/backup';
 import { loadBills, mergeBill, saveBills, type Bill } from '../domain/bills';
+import { convertAllData } from '../domain/currencyConversion';
 import { loadFixedCosts, saveFixedCosts, type FixedCost } from '../domain/fixedCosts';
 import {
   createTranslator,
@@ -11,7 +13,7 @@ import {
   type Translator,
 } from '../domain/i18n';
 import { loadSettings, type AffordiSettings } from '../domain/storage';
-import { mergeList, withStorageLock } from '../domain/storageSync';
+import { mergeChanges, mergeList, withStorageLock } from '../domain/storageSync';
 import type { ThemePreference } from '../domain/theme';
 import { Brand } from './Brand';
 import { Calculator } from './Calculator';
@@ -66,7 +68,13 @@ function useSavedList<T extends { id: string }>(
     });
   }
 
-  return { items, persist, saveFailed };
+  function replace(nextItems: T[]) {
+    confirmed.current = nextItems;
+    setItems(nextItems);
+    setSaveFailed(false);
+  }
+
+  return { items, persist, replace, saveFailed };
 }
 
 interface PageShellProps {
@@ -154,22 +162,72 @@ function PageShell({
   );
 }
 
+interface WorkspaceSettingsDialog {
+  buttonRef: RefObject<HTMLButtonElement | null>;
+  onApplyConverted: (nextSettings: AffordiSettings) => void;
+  onClose: () => void;
+  onLanguagePreview: (language: Locale) => void;
+  onOpen: () => void;
+  onOpenData: (opener: HTMLElement) => void;
+  onReset: () => boolean | Promise<boolean>;
+  onSave: (nextSettings: AffordiSettings) => void;
+  onThemePreview: (theme: ThemePreference) => void;
+  open: boolean;
+}
+
 export interface WorkspaceProps {
   copy: Translator;
   language: Locale;
-  onCloseSettings: () => void;
-  onOpenData: (opener: HTMLElement) => void;
-  onOpenSettings: () => void;
-  onLanguagePreview: (language: Locale) => void;
   onPersist: (nextSettings: AffordiSettings) => void;
-  onReset: () => boolean | Promise<boolean>;
-  onSaveSettings: (nextSettings: AffordiSettings) => void;
-  onThemePreview: (theme: ThemePreference) => void;
   settings: AffordiSettings;
-  settingsButtonRef: RefObject<HTMLButtonElement | null>;
-  showSettings: boolean;
+  settingsDialog: WorkspaceSettingsDialog;
   storageNotice: boolean;
   storedSettings: RefObject<AffordiSettings | null>;
+}
+
+interface CurrencyConversionContext {
+  base: AffordiSettings | null;
+  bills: ReturnType<typeof useSavedList<Bill>>;
+  fixedCosts: ReturnType<typeof useSavedList<FixedCost>>;
+  nextSettings: AffordiSettings;
+  onApplyConvertedSettings: (settings: AffordiSettings) => void;
+  rate: number;
+}
+
+function persistCurrencyConversion({
+  base,
+  bills,
+  fixedCosts,
+  nextSettings,
+  onApplyConvertedSettings,
+  rate,
+}: CurrencyConversionContext): boolean | Promise<boolean> {
+  let ok = false;
+  const done = withStorageLock(() => {
+    const latestSettings = loadSettings();
+    if (base !== null && latestSettings === null) return;
+    const targetSettings =
+      base === null || latestSettings === null
+        ? nextSettings
+        : mergeChanges(base, nextSettings, latestSettings);
+    const currentCosts = fixedCosts.saveFailed ? fixedCosts.items : loadFixedCosts();
+    const currentBills = bills.saveFailed ? bills.items : loadBills();
+    const converted = convertAllData(targetSettings, currentCosts, currentBills, rate);
+    if (converted === null) return;
+    if (!restoreBackup({ version: 1, ...converted })) return;
+    ok = true;
+    fixedCosts.replace(converted.fixedCosts);
+    bills.replace(converted.bills);
+    onApplyConvertedSettings(converted.settings);
+  });
+  return done === undefined ? ok : done.then(() => ok);
+}
+
+function useWarmLocales(active: boolean) {
+  useEffect(() => {
+    if (!active) return;
+    for (const locale of supportedLocales) loadLocale(locale).catch(() => undefined);
+  }, [active]);
 }
 
 /**
@@ -179,17 +237,9 @@ export interface WorkspaceProps {
 export function Workspace({
   copy,
   language,
-  onCloseSettings,
-  onOpenData,
-  onOpenSettings,
-  onLanguagePreview,
   onPersist,
-  onReset,
-  onSaveSettings,
-  onThemePreview,
   settings,
-  settingsButtonRef,
-  showSettings,
+  settingsDialog,
   storageNotice,
   storedSettings,
 }: WorkspaceProps) {
@@ -197,10 +247,17 @@ export function Workspace({
   const bills = useSavedList(loadBills, saveBills, storedSettings, mergeBill);
 
   // Warm the remaining bundled locales as soon as Settings opens so previewing is instant.
-  useEffect(() => {
-    if (!showSettings) return;
-    for (const locale of supportedLocales) loadLocale(locale).catch(() => undefined);
-  }, [showSettings]);
+  useWarmLocales(settingsDialog.open);
+
+  const convertCurrency = (nextSettings: AffordiSettings, rate: number) =>
+    persistCurrencyConversion({
+      base: storedSettings.current,
+      bills,
+      fixedCosts,
+      nextSettings,
+      onApplyConvertedSettings: settingsDialog.onApplyConverted,
+      rate,
+    });
 
   return (
     <main className="app-shell calculator-shell">
@@ -210,9 +267,9 @@ export function Workspace({
         onBillsChange={bills.persist}
         onFixedCostsChange={fixedCosts.persist}
         onHideAmountsChange={(hideAmounts) => onPersist({ ...settings, hideAmounts })}
-        onOpenSettings={onOpenSettings}
+        onOpenSettings={settingsDialog.onOpen}
         settings={settings}
-        settingsButtonRef={settingsButtonRef}
+        settingsButtonRef={settingsDialog.buttonRef}
       />
       <StorageNotice copy={copy} message="storage.couldNotSave" visible={storageNotice} />
       <StorageNotice
@@ -221,15 +278,16 @@ export function Workspace({
         visible={fixedCosts.saveFailed}
       />
       <StorageNotice copy={copy} message="bills.couldNotSave" visible={bills.saveFailed} />
-      {showSettings && (
+      {settingsDialog.open && (
         <SettingsDialog
           language={language}
-          onClose={onCloseSettings}
-          onLanguagePreview={onLanguagePreview}
-          onOpenData={onOpenData}
-          onReset={onReset}
-          onSave={onSaveSettings}
-          onThemePreview={onThemePreview}
+          onClose={settingsDialog.onClose}
+          onConvertCurrency={convertCurrency}
+          onLanguagePreview={settingsDialog.onLanguagePreview}
+          onOpenData={settingsDialog.onOpenData}
+          onReset={settingsDialog.onReset}
+          onSave={settingsDialog.onSave}
+          onThemePreview={settingsDialog.onThemePreview}
           settings={settings}
         />
       )}
