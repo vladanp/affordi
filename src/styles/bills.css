@@ -510,6 +510,23 @@ details[open] > summary .disclosure-chevron {
   display: none;
 }
 
+.chart-data-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 0.5rem;
+}
+
+.chart-export-button {
+  min-height: 2.25rem;
+  padding: 0.3rem 0.8rem;
+  font-size: 0.8125rem;
+}
+
+.chart-export-button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 .chart-table-scroll {
   max-inline-size: 100%;
   overflow-x: auto;

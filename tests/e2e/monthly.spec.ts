@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
 import { completeSetup, expectAccessible, waitForStillness } from './helpers';
@@ -12,7 +13,7 @@ interface Payments {
 }
 
 async function openMonthly(page: Page) {
-  await page.getByRole('link', { name: 'Monthly' }).click();
+  await page.getByRole('link', { name: 'Budget' }).click();
   await expect(page).toHaveURL(/#monthly$/);
   await expect(page.getByRole('heading', { name: 'What do you pay each month?' })).toBeVisible();
 }
@@ -59,7 +60,7 @@ test.describe('Affordi monthly page', () => {
   test('adds, edits, and deletes fixed costs and keeps them after a reload', async ({ page }) => {
     await completeSetup(page);
     await openMonthly(page);
-    await expect(page).toHaveTitle('Monthly · Affordi');
+    await expect(page).toHaveTitle('Budget · Affordi');
 
     await addFixedCost(page, 'Mortgage', '950', {
       first: ['January', '2024'],
@@ -78,7 +79,10 @@ test.describe('Affordi monthly page', () => {
     const loans = page.locator('.fixed-costs-loans');
     await expect(loans).toContainText('€256,500.00');
     await expect(loans).toContainText('€31,350.00 of €287,850.00 paid');
+    await page.locator('.fixed-costs-chart-disclosure > summary').click();
+    await expect(page.getByRole('list', { name: 'Fixed costs breakdown' })).toBeVisible();
     await expectAccessible(page);
+    await page.locator('.fixed-costs-chart-disclosure > summary').click();
 
     await page.reload();
     await page.getByRole('button', { name: 'Edit Phone' }).click();
@@ -150,7 +154,8 @@ test.describe('Affordi monthly page', () => {
     const monthTitle = page.getByRole('heading', { level: 3 });
     const monthTotal = page.locator('.bill-month-total');
     const amount = (name: string) => page.getByRole('textbox', { name, exact: true });
-    await expect(monthTitle).toHaveText('October 2026');
+    // Bills default to the previous calendar month since utilities are usually billed after a month ends.
+    await expect(monthTitle).toHaveText('September 2026');
     await expect(amount('Electricity')).toHaveValue('91.00');
     await amount('Water').fill('34');
     await amount('Water').press('Enter');
@@ -158,7 +163,7 @@ test.describe('Affordi monthly page', () => {
     await expect(monthTotal).toHaveText('Total €125.00');
 
     await page.getByRole('button', { name: 'Previous month' }).click();
-    await expect(monthTitle).toHaveText('September 2026');
+    await expect(monthTitle).toHaveText('August 2026');
     await expect(amount('Electricity')).toHaveValue('');
     await amount('Electricity').fill('79');
     await amount('Electricity').press('Enter');
@@ -179,13 +184,23 @@ test.describe('Affordi monthly page', () => {
     await expect(monthTitle).toHaveText('November 2025');
     await expect(monthTotal).toHaveText('No amounts yet.');
     // The month's name opens a list of the last twelve months.
-    await page.getByRole('combobox', { name: 'Choose a month' }).selectOption('2026-09');
-    await expect(monthTitle).toHaveText('September 2026');
+    await page.getByRole('combobox', { name: 'Choose a month' }).selectOption('2026-08');
+    await expect(monthTitle).toHaveText('August 2026');
     await expect(amount('Electricity')).toHaveValue('79.00');
+
+    await page.locator('.chart-data > summary').click();
+    const downloading = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Export CSV' }).click();
+    const download = await downloading;
+    expect(download.suggestedFilename()).toMatch(/^affordi-bills-.*\.csv$/);
+    const csv = await readFile(await download.path(), 'utf8');
+    expect(csv.startsWith('\uFEFFMonth,Electricity,Water,Total (EUR)\r\n')).toBe(true);
+    expect(csv).toContain('2026-09,91.00,34.00,125.00');
+    expect(csv).toContain('2026-08,79.00,,79.00');
     await expectAccessible(page);
 
     await page.reload();
-    await expect(monthTitle).toHaveText('October 2026');
+    await expect(monthTitle).toHaveText('September 2026');
     await expect(amount('Electricity')).toHaveValue('91.00');
     await page.getByRole('button', { name: 'Edit Water' }).click();
     const dialog = page.getByRole('dialog', { name: 'Edit bill' });
@@ -256,9 +271,9 @@ test.describe('Affordi monthly page', () => {
   test('fits the tabs, bills, and fixed costs on the narrowest phone', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 640 });
     await completeSetup(page);
-    // Fixed costs and bills had pages of their own, and their links open the monthly page.
+    // Fixed costs and bills had pages of their own, and their links open the budget page.
     await page.goto('/#bills');
-    await expect(page).toHaveTitle('Monthly · Affordi');
+    await expect(page).toHaveTitle('Budget · Affordi');
 
     // Each tab label stays on one line and inside its tab.
     const labels = await page

@@ -5,25 +5,17 @@ import { createBackup, parseBackup, restoreBackup, type Backup } from '../domain
 import type { Translator } from '../domain/i18n';
 import { loadSettings } from '../domain/storage';
 import { withStorageLock } from '../domain/storageSync';
+import { downloadTextFile, localDateStamp } from './downloadFile';
 import { SheetDialog } from './SheetDialog';
-
-const REVOKE_DELAY_MS = 60_000;
-
-function localDateStamp(now = new Date()): string {
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-}
 
 function download() {
   const backup = createBackup();
   if (backup === null) return;
-  const url = URL.createObjectURL(
-    new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' }),
+  downloadTextFile(
+    JSON.stringify(backup, null, 2),
+    `affordi-${localDateStamp()}.json`,
+    'application/json',
   );
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = `affordi-${localDateStamp()}.json`;
-  link.click();
-  window.setTimeout(() => URL.revokeObjectURL(url), REVOKE_DELAY_MS);
 }
 
 export function DataDialog({ copy, onClose }: { copy: Translator; onClose: () => void }) {

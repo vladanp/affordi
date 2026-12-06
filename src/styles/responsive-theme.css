@@ -185,7 +185,6 @@
   .segmented,
   .stat-card,
   .ended-costs-disclosure,
-  .calculator-rate-pill,
   .bills-chart-disclosure {
     border: 1px solid CanvasText;
   }
@@ -199,14 +198,20 @@
   .earnings-work[data-state='working'] .earnings-status::before,
   .meter > span,
   .workday-timeline-fill,
-  .allocation-segment {
+  .allocation-segment,
+  .fixed-cost-bar-fill {
     background: CanvasText;
+  }
+
+  .fixed-costs-donut-slice {
+    stroke: CanvasText;
   }
 
   .meter,
   .share-segment,
   .workday-timeline-track,
-  .allocation-bar {
+  .allocation-bar,
+  .fixed-cost-bar-track {
     outline: 1px solid CanvasText;
   }
 

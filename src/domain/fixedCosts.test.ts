@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from 'vite-plus/test';
 import {
   costsCoverage,
   FIXED_COSTS_STORAGE_KEY,
+  fixedCostTimeline,
   isFixedCost,
   isFixedCostDue,
   isPaidOff,
@@ -15,6 +16,7 @@ import {
   paymentProgress,
   saveFixedCosts,
   sortFixedCosts,
+  summarizeFixedCostBreakdown,
   summarizeLoans,
   type FixedCost,
 } from './fixedCosts';
@@ -295,5 +297,45 @@ describe('quarterly and yearly billing cadence', () => {
     const loaded = loadFixedCosts();
     expect(loaded).toEqual([insurance, yearlyInsurance]);
     expect('frequency' in loaded[0]!).toBe(false);
+  });
+});
+
+describe('fixed cost charts data', () => {
+  it('breaks due costs down largest-first and separates ongoing from ending totals', () => {
+    const breakdown = summarizeFixedCostBreakdown([insurance, carLoan, mortgage, phone], october);
+    expect(breakdown.total).toBe(1_095);
+    expect(breakdown.ongoingTotal).toBe(120);
+    expect(breakdown.endingTotal).toBe(975);
+    expect(breakdown.items.map((item) => item.cost.name)).toEqual([
+      'Mortgage',
+      'Insurance',
+      'Phone',
+    ]);
+    expect(breakdown.items[0]!.share).toBeCloseTo(950 / 1_095, 10);
+    expect(summarizeFixedCostBreakdown([], october)).toEqual({
+      total: 0,
+      ongoingTotal: 0,
+      endingTotal: 0,
+      items: [],
+    });
+  });
+
+  it('builds a chronological timeline of upcoming starts and payoffs', () => {
+    const scheduled: FixedCost = {
+      id: 's',
+      name: 'Gym',
+      amount: 50,
+      firstPayment: '2027-01',
+      lastPayment: '2027-06',
+    };
+    const timeline = fixedCostTimeline([insurance, mortgage, phone, scheduled], october);
+    expect(timeline).toEqual([
+      { month: '2026-10', isNow: true, total: 1_095, starting: [], ending: [] },
+      { month: '2026-11', isNow: false, total: 1_070, starting: [], ending: ['Phone'] },
+      { month: '2027-01', isNow: false, total: 1_120, starting: ['Gym'], ending: [] },
+      { month: '2027-07', isNow: false, total: 1_070, starting: [], ending: ['Gym'] },
+      { month: '2049-04', isNow: false, total: 120, starting: [], ending: ['Mortgage'] },
+    ]);
+    expect(fixedCostTimeline([insurance, carLoan], october)).toEqual([]);
   });
 });

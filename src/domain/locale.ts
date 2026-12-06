@@ -107,10 +107,40 @@ export function getCurrencySymbol(currency: CurrencyCode, locale = currentLocale
   return symbol ?? currency;
 }
 
+const wholeCurrencyFormats = new Map<string, Intl.NumberFormat | null>();
+
+function wholeCurrencyFormat(currency: string, locale: string): Intl.NumberFormat | null {
+  const key = `${locale}|${currency}`;
+  let format = wholeCurrencyFormats.get(key);
+  if (format === undefined) {
+    try {
+      format = new Intl.NumberFormat(locale, {
+        style: 'currency',
+        currency,
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 0,
+      });
+    } catch {
+      format = null;
+    }
+    wholeCurrencyFormats.set(key, format);
+  }
+  return format;
+}
+
 export function formatCurrency(
   value: number,
   currency: CurrencyCode,
   locale = currentLocale(),
 ): string {
   return currencyFormat(currency, locale)?.format(value) ?? `${currency} ${value.toFixed(2)}`;
+}
+
+/** Formats a whole currency amount without fractional digits, such as quick-price chips. */
+export function formatWholeCurrency(
+  value: number,
+  currency: CurrencyCode,
+  locale = currentLocale(),
+): string {
+  return wholeCurrencyFormat(currency, locale)?.format(value) ?? `${currency} ${Math.round(value)}`;
 }

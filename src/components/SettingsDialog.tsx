@@ -1,18 +1,24 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import ChevronRight from 'lucide-react/icons/chevron-right';
 import HardDrive from 'lucide-react/icons/hard-drive';
 import RotateCcw from 'lucide-react/icons/rotate-ccw';
 
+import { roundCurrencyAmount } from '../domain/currencyConversion';
 import { createTranslator, type Locale } from '../domain/i18n';
+import { formatDecimalInput, parseDecimalInput } from '../domain/input';
+import { formatCurrency } from '../domain/locale';
 import type { AffordiSettings } from '../domain/storage';
 import type { ThemePreference } from '../domain/theme';
+import { FieldError } from './FieldError';
 import { IncomeForm } from './IncomeForm';
+import { Segmented } from './Segmented';
 import { ConfirmView, SheetDialog } from './SheetDialog';
 
 interface SettingsDialogProps {
   language: Locale;
   settings: AffordiSettings;
   onClose: () => void;
+  onConvertCurrency: (settings: AffordiSettings, rate: number) => boolean | Promise<boolean>;
   onOpenData: (opener: HTMLElement) => void;
   onLanguagePreview: (language: Locale) => void;
   onReset: () => boolean | Promise<boolean>;
@@ -25,6 +31,151 @@ type ConfirmState =
   | { kind: 'currency'; settings: AffordiSettings }
   | null;
 
+type CurrencyChangeMode = 'convert' | 'keep';
+
+function focusOnMount(node: HTMLButtonElement | null) {
+  node?.focus();
+}
+
+interface CurrencyConfirmProps {
+  copy: ReturnType<typeof createTranslator>;
+  currentCurrency: AffordiSettings['currency'];
+  nextSettings: AffordiSettings;
+  onCancel: () => void;
+  onConvert: (next: AffordiSettings, rate: number) => boolean | Promise<boolean>;
+  onKeepNumbers: (next: AffordiSettings) => void;
+}
+
+function CurrencyConfirm({
+  copy,
+  currentCurrency,
+  nextSettings,
+  onCancel,
+  onConvert,
+  onKeepNumbers,
+}: CurrencyConfirmProps) {
+  const [mode, setMode] = useState<CurrencyChangeMode>('convert');
+  const [rateDraft, setRateDraft] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const rateInputRef = useRef<HTMLInputElement>(null);
+  const targetCurrency = nextSettings.currency;
+  const parsedRate = parseDecimalInput(rateDraft, copy.locale);
+  const previewAmount =
+    parsedRate !== null && parsedRate > 0 && Number.isFinite(100 * parsedRate)
+      ? roundCurrencyAmount(100 * parsedRate, targetCurrency)
+      : null;
+
+  function applyResult(result: boolean | Promise<boolean>) {
+    if (result === false) setError(copy.t('currency.convertFailure'));
+    else if (result instanceof Promise) {
+      void result.then((ok) => {
+        if (!ok) setError(copy.t('currency.convertFailure'));
+      });
+    }
+  }
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (mode === 'keep') {
+      onKeepNumbers(nextSettings);
+      return;
+    }
+    if (parsedRate === null || parsedRate <= 0 || !Number.isFinite(parsedRate)) {
+      setError(copy.t('validation.exchangeRate'));
+      rateInputRef.current?.focus();
+      return;
+    }
+    setError(null);
+    applyResult(onConvert(nextSettings, parsedRate));
+  }
+
+  return (
+    <form className="reset-view currency-convert-view" noValidate onSubmit={handleSubmit}>
+      <fieldset className="field segmented-field">
+        <legend className="visually-hidden">{copy.t('currency.modeLabel')}</legend>
+        <Segmented
+          name="currencyChangeMode"
+          onChange={(nextMode) => {
+            setMode(nextMode);
+            setError(null);
+          }}
+          options={[
+            { label: copy.t('currency.modeConvert'), value: 'convert' },
+            { label: copy.t('currency.modeKeep'), value: 'keep' },
+          ]}
+          value={mode}
+        />
+      </fieldset>
+
+      {mode === 'convert' ? (
+        <>
+          <p className="reset-copy">
+            {copy.t('currency.convertDescription', {
+              from: currentCurrency,
+              to: targetCurrency,
+            })}
+          </p>
+          <div className="field">
+            <label className="field-label" htmlFor="currency-exchange-rate">
+              {copy.t('currency.rateLabel', { from: currentCurrency, to: targetCurrency })}
+            </label>
+            <span className="input-with-prefix">
+              <span aria-hidden="true" className="input-prefix">
+                1 {currentCurrency} =
+              </span>
+              <input
+                aria-describedby={error === null ? undefined : 'currency-rate-error'}
+                aria-invalid={error !== null}
+                autoComplete="off"
+                enterKeyHint="done"
+                id="currency-exchange-rate"
+                inputMode="decimal"
+                onChange={(event) => {
+                  setRateDraft(event.target.value);
+                  setError(null);
+                }}
+                placeholder={formatDecimalInput(1, copy.locale, 2)}
+                ref={rateInputRef}
+                spellCheck={false}
+                type="text"
+                value={rateDraft}
+              />
+              <span aria-hidden="true" className="input-prefix">
+                {targetCurrency}
+              </span>
+            </span>
+            <FieldError error={error ?? undefined} id="currency-rate-error" />
+          </div>
+          {previewAmount !== null && previewAmount >= 0 && (
+            <p className="currency-rate-preview">
+              {copy.t('currency.ratePreview', {
+                from: formatCurrency(100, currentCurrency, copy.locale),
+                to: formatCurrency(previewAmount, targetCurrency, copy.locale),
+              })}
+            </p>
+          )}
+        </>
+      ) : (
+        <p className="reset-copy">
+          {copy.t('currency.description', {
+            from: currentCurrency,
+            to: targetCurrency,
+          })}
+        </p>
+      )}
+
+      <div className="form-actions">
+        <button className="button button-quiet" onClick={onCancel} ref={focusOnMount} type="button">
+          {copy.t('form.cancel')}
+        </button>
+        <button className="button button-primary" type="submit">
+          {copy.t(mode === 'convert' ? 'currency.convertAction' : 'currency.change')}
+        </button>
+      </div>
+    </form>
+  );
+}
+
 interface SettingsConfirmProps {
   confirm: Exclude<ConfirmState, null>;
   copy: ReturnType<typeof createTranslator>;
@@ -32,6 +183,7 @@ interface SettingsConfirmProps {
   onCancel: () => void;
   onConfirmCurrency: (next: AffordiSettings) => void;
   onConfirmReset: () => void;
+  onConvertCurrency: (next: AffordiSettings, rate: number) => boolean | Promise<boolean>;
 }
 
 function SettingsConfirm({
@@ -41,6 +193,7 @@ function SettingsConfirm({
   onCancel,
   onConfirmCurrency,
   onConfirmReset,
+  onConvertCurrency,
 }: SettingsConfirmProps) {
   if (confirm.kind === 'reset') {
     return (
@@ -56,29 +209,35 @@ function SettingsConfirm({
     );
   }
   return (
-    <ConfirmView
-      cancelLabel={copy.t('form.cancel')}
-      confirmLabel={copy.t('currency.change')}
-      confirmVariant="primary"
-      description={copy.t('currency.description', {
-        from: currentCurrency,
-        to: confirm.settings.currency,
-      })}
+    <CurrencyConfirm
+      copy={copy}
+      currentCurrency={currentCurrency}
+      nextSettings={confirm.settings}
       onCancel={onCancel}
-      onConfirm={() => onConfirmCurrency(confirm.settings)}
+      onConvert={onConvertCurrency}
+      onKeepNumbers={onConfirmCurrency}
     />
   );
 }
 
-function dialogTitle(confirm: ConfirmState, copy: ReturnType<typeof createTranslator>) {
+function dialogTitle(
+  confirm: ConfirmState,
+  currentCurrency: AffordiSettings['currency'],
+  copy: ReturnType<typeof createTranslator>,
+) {
   if (confirm === null) return copy.t('settings.title');
-  return confirm.kind === 'reset' ? copy.t('settings.resetTitle') : copy.t('currency.change');
+  if (confirm.kind === 'reset') return copy.t('settings.resetTitle');
+  return copy.t('currency.switchTitle', {
+    from: currentCurrency,
+    to: confirm.settings.currency,
+  });
 }
 
 export function SettingsDialog({
   language,
   settings,
   onClose,
+  onConvertCurrency,
   onOpenData,
   onLanguagePreview,
   onReset,
@@ -125,7 +284,7 @@ export function SettingsDialog({
       closeLabel={copy.t('settings.close')}
       onBack={confirm === null ? null : dismissConfirm}
       onClose={onClose}
-      title={dialogTitle(confirm, copy)}
+      title={dialogTitle(confirm, settings.currency, copy)}
       titleId="settings-title"
     >
       {confirm !== null && (
@@ -136,6 +295,7 @@ export function SettingsDialog({
           onCancel={dismissConfirm}
           onConfirmCurrency={onSave}
           onConfirmReset={handleReset}
+          onConvertCurrency={onConvertCurrency}
         />
       )}
       <IncomeForm

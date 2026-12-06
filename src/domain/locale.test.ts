@@ -4,6 +4,7 @@ import {
   currencyOptions,
   detectCurrency,
   formatCurrency,
+  formatWholeCurrency,
   getCurrencySymbol,
   isCurrencyCode,
 } from './locale';
@@ -28,6 +29,14 @@ describe('locale and currency', () => {
     expect(formatCurrency(750, 'USD', 'en-US')).toBe('$750.00');
     expect(getCurrencySymbol('EUR', 'de-DE')).toBe('€');
     expect(currencyOptions).toEqual(['EUR', 'USD', 'RSD']);
+  });
+
+  it('formats whole amounts without truncating thousands separators such as 1000', () => {
+    expect(formatWholeCurrency(1_000, 'EUR', 'en')).toBe('€1,000');
+    expect(formatWholeCurrency(1_000, 'USD', 'en')).toBe('$1,000');
+    expect(formatWholeCurrency(1_000, 'RSD', 'sr')).toMatch(/1\.000/);
+    expect(formatWholeCurrency(1_000, 'EUR', 'de')).toMatch(/1\.000/);
+    expect(formatWholeCurrency(1_000, 'EUR', 'not a locale')).toBe('EUR 1000');
   });
 
   it('falls back to the currency code when a locale cannot format currency', () => {

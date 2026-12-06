@@ -287,24 +287,16 @@
 }
 
 @media (min-width: 60rem) {
-  .page[data-page='cost'],
   .page[data-page='earnings'],
   .page[data-page='monthly'] {
     width: min(100%, 64rem);
-  }
-
-  .calculator-stage {
-    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
-    gap: 2.25rem;
-    align-items: start;
   }
 
   .earnings-cards {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .earnings-work,
-  .earnings-today-compact {
+  .earnings-work {
     grid-column: 1 / -1;
   }
 

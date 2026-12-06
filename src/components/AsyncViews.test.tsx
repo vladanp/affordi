@@ -18,17 +18,20 @@ describe('async view loading', () => {
       <views.AsyncWorkspace
         copy={copy}
         language="en"
-        onCloseSettings={vi.fn()}
-        onLanguagePreview={vi.fn()}
-        onOpenData={vi.fn()}
-        onOpenSettings={vi.fn()}
         onPersist={vi.fn()}
-        onReset={vi.fn(() => true)}
-        onSaveSettings={vi.fn()}
-        onThemePreview={vi.fn()}
         settings={settings}
-        settingsButtonRef={{ current: null }}
-        showSettings={false}
+        settingsDialog={{
+          buttonRef: { current: null },
+          onApplyConverted: vi.fn(),
+          onClose: vi.fn(),
+          onLanguagePreview: vi.fn(),
+          onOpen: vi.fn(),
+          onOpenData: vi.fn(),
+          onReset: vi.fn(() => true),
+          onSave: vi.fn(),
+          onThemePreview: vi.fn(),
+          open: false,
+        }}
         storageNotice={false}
         storedSettings={{ current: settings }}
       />,
