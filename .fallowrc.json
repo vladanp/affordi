@@ -1,4 +1,4 @@
 {
   "$schema": "./node_modules/fallow/schema.json",
-  "ignoreBinaries": ["jactionlint"]
+  "ignoreBinaries": ["arbitre"]
 }
