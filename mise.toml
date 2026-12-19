@@ -1,4 +1,4 @@
 [tools]
-jactionlint = "2.7.1"
-node = "26.14.0"
-pnpm = "12.26.0"
+arbitre = "3.1.0"
+node = "26.15.1"
+pnpm = "12.30.1"

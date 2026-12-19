@@ -23,7 +23,7 @@ Affordi has no account, backend, analytics, advertising, or tracking. Income set
 - `vite-plugin-pwa` with a generated Workbox service worker
 - Vitest (split Node domain and `vmThreads` jsdom projects) and React Testing Library
 - Playwright on Chromium, Firefox, and WebKit, with axe accessibility checks
-- jactionlint, React Doctor, and Fallow
+- arbitre, React Doctor, and Fallow
 - Lighthouse CI and semantic-release
 
 Exact Node and pnpm versions are declared in `mise.toml`. Application dependencies are pinned exactly.
@@ -89,7 +89,7 @@ With pnpm 12, bare `pnpm ci` is the package manager's frozen install alias. Use 
 
 The precommit hook runs formatting, source and workflow linting, TypeScript, and unit tests. The prepush hook runs the main verification suite. `pnpm run ci` adds dependency audit, all three browser engines, accessibility, PWA flows, screenshot comparisons, and Lighthouse when a change that affects releases needs the complete local pipeline.
 
-Pull requests and pushes to `main` run the same gates in GitHub Actions. A pull request title check lints the title as the squash commit title it becomes, with its `(#N)` suffix, and runs again whenever the title is edited. Required checks protect `main`, actions are pinned to immutable commits, jactionlint validates workflow syntax, Fallow gates dead code and audits risk in changed code, and CodeQL scans the repository. Screenshot tests use the system-installed DejaVu Sans as a deterministic Linux fixture, without changing the application's system-font choice. Every browser run compares phone screenshots to reviewed baselines and uploads the Playwright report as audit evidence. Renovate proposes weekly dependency and action updates without automatic merging.
+Pull requests and pushes to `main` run the same gates in GitHub Actions. A pull request title check lints the title as the squash commit title it becomes, with its `(#N)` suffix, and runs again whenever the title is edited. Required checks protect `main`, actions are pinned to immutable commits, arbitre validates workflow syntax, Fallow gates dead code and audits risk in changed code, and CodeQL scans the repository. Screenshot tests use the system-installed DejaVu Sans as a deterministic Linux fixture, without changing the application's system-font choice. Every browser run compares phone screenshots to reviewed baselines and uploads the Playwright report as audit evidence. Renovate proposes weekly dependency and action updates without automatic merging.
 
 The browser and Lighthouse jobs use Microsoft's Playwright image pinned by digest, with browsers and system libraries already installed. Its version follows `@playwright/test`; Renovate groups their updates. The jobs mount the runner's DejaVu fonts read-only for the screenshot fixture. This keeps browser verification independent of Ubuntu package mirrors.
 
